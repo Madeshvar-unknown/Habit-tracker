@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import HabitCard from "@/components/HabitCard";
 import HabitFormDialog from "@/components/HabitFormDialog";
 import { formatLongDate, todayISO } from "@/lib/dates";
@@ -15,6 +15,7 @@ export default function HabitTracker() {
     addHabit,
     toggle,
     editHabit,
+    deleteHabit,
     hydrated,
   } = useHabits();
 
@@ -84,8 +85,8 @@ export default function HabitTracker() {
               habit={habit}
               today={today}
               onToggleToday={() => toggle(habit.id, today)}
-              onEdit={() => setEditedHabitId(habit.id)
-              }
+              onEdit={() => setEditedHabitId(habit.id)}
+              onDelete={() => deleteHabit(habit.id)}
             />
           ))
         )}

@@ -125,5 +125,21 @@ export function useHabits() {
     );
   }
 
-  return { ...state, addHabit, toggle, editHabit };
+  /**
+   * Deletes a habit permanently from the store and localStorage.
+   * Emits a storage event for cross-tab sync; the last-write-wins semantics
+   * in the commit function ensure concurrent edits are resolved correctly.
+   */
+  function deleteHabit(habitId: string): void {
+    loadOnce();
+    const habit = snapshot.habits.find((entry) => entry.id === habitId);
+    if (!habit) return;
+
+    const updated: Habit[] = snapshot.habits.filter(
+      (entry) => entry.id !== habitId,
+    );
+    commit(updated);
+  }
+
+  return { ...state, addHabit, toggle, editHabit, deleteHabit };
 }

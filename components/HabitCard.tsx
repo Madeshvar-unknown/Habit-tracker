@@ -8,10 +8,11 @@ type Props = {
   habit: Habit;
   today: string;
   onToggleToday: () => void;
-  onEdit: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
 };
 
-export default function HabitCard({ habit, today, onToggleToday, onEdit }: Props) {
+export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelete }: Props) {
   var _a = COLOR_CLASSES[habit.color], fill = _a.fill, border = _a.border, tint = _a.tint;
   var doneToday = habit.completions.includes(today);
   var current = currentStreak(habit.completions, habit.createdAt, today);
@@ -26,6 +27,7 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit }: Props
 
   var ariaLabel = "Check in " + habit.name + " for " + formatShortDate(today);
   var editAriaLabel = "Edit habit " + habit.name;
+  var deleteAriaLabel = "Delete habit " + habit.name + " permanently. This can't be undone.";
 
   return (
     <article className={classNameCard}>
@@ -57,39 +59,51 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit }: Props
           )}
         </div>
 
-        <button
-          type="button"
-          aria-pressed={doneToday}
-          aria-label={ariaLabel}
-          onClick={onToggleToday}
-          className={classNameButton}
-        >
-          {doneToday && (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 20 20"
-              fill="none"
-              className="h-4 w-4"
+        <div>
+          <button
+            type="button"
+            aria-pressed={doneToday}
+            aria-label={ariaLabel}
+            onClick={onToggleToday}
+            className={classNameButton}
+          >
+            {doneToday && (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 20 20"
+                fill="none"
+                className="h-4 w-4"
+              >
+                <path
+                  d="M4 10.5 8 14.5 16 6"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+            Done
+          </button>
+          {onEdit && (
+            <button
+              type="button"
+              aria-label={editAriaLabel}
+              className="mt-1 mr-2 text-sm text-zinc-500 dark:text-zinc-400 hover:underline"
             >
-              <path
-                d="M4 10.5 8 14.5 16 6"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+              Edit
+            </button>
           )}
-          Done
-        </button>
-        <button
-          type="button"
-          aria-label={editAriaLabel}
-          className="mt-2 text-sm text-zinc-500 dark:text-zinc-400 hover:underline"
-          onClick={onEdit}
-        >
-          Edit
-        </button>
+          {onDelete && (
+            <button
+              type="button"
+              aria-label={deleteAriaLabel}
+              className="mt-1 text-sm text-rose-600 dark:text-rose-400 hover:underline"
+            >
+              Delete
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );
