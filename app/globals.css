@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --background: #fafafa;
+  --foreground: #18181b;
+
+  /* Habit palette — the single source of truth. `bg-habit-*` utilities and
+     COLOR_CLASSES in lib/colors.ts both resolve through these. */
+  --habit-sky: #0ea5e9;
+  --habit-emerald: #10b981;
+  --habit-amber: #f59e0b;
+  --habit-rose: #f43f5e;
+  --habit-violet: #8b5cf6;
+  --habit-teal: #14b8a6;
+  --habit-orange: #f97316;
+  --habit-fuchsia: #d946ef;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #09090b;
+    --foreground: #f4f4f5;
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --color-habit-sky: var(--habit-sky);
+  --color-habit-emerald: var(--habit-emerald);
+  --color-habit-amber: var(--habit-amber);
+  --color-habit-rose: var(--habit-rose);
+  --color-habit-violet: var(--habit-violet);
+  --color-habit-teal: var(--habit-teal);
+  --color-habit-orange: var(--habit-orange);
+  --color-habit-fuchsia: var(--habit-fuchsia);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
