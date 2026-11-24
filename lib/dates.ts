@@ -21,6 +21,24 @@ export function todayISO(): string {
   return toISODate(new Date());
 }
 
+/**
+ * Shifts a calendar day by `days`. Built from local parts at noon so a DST
+ * transition can never move the result to the neighbouring day.
+ */
+export function addDays(iso: string, days: number): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  return toISODate(new Date(year, month - 1, day + days, 12));
+}
+
+/** "Nov 24" for labels and accessible names. */
+export function formatShortDate(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(year, month - 1, day, 12).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
+}
+
 /** True for a real calendar day in `YYYY-MM-DD` form (rejects Feb 30). */
 export function isISODate(value: string): boolean {
   const match = ISO_DATE.exec(value);

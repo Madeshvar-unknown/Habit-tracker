@@ -1,4 +1,5 @@
 import { HABIT_COLORS, type HabitColor } from "@/lib/colors";
+import { addDays } from "@/lib/dates";
 import type { Habit } from "@/lib/types";
 
 export const NAME_MAX = 60;
@@ -26,4 +27,47 @@ export function nextColor(habits: readonly Pick<Habit, "color">[]): HabitColor {
 export function normalizeDescription(raw: string): string | null {
   const trimmed = raw.trim();
   return trimmed ? trimmed : null;
+}
+
+/**
+ * Consecutive checked days ending today, with grace for a day that is still in
+ * progress: an unchecked today counts as pending, so the streak only breaks
+ * once yesterday is missed too.
+ */
+export function currentStreak(
+  completions: readonly string[],
+  createdAt: string,
+  today: string,
+): number {
+  const done = new Set(completions);
+  const anchor = done.has(today) ? today : addDays(today, -1);
+
+  let streak = 0;
+  let cursor = anchor;
+  while (done.has(cursor) && cursor >= createdAt) {
+    streak += 1;
+    cursor = addDays(cursor, -1);
+  }
+  return streak;
+}
+
+/** Longest run of consecutive checked days anywhere in the habit's history. */
+export function longestStreak(
+  completions: readonly string[],
+  createdAt: string,
+): number {
+  const days = [...new Set(completions)]
+    .filter((day) => day >= createdAt)
+    .sort();
+
+  let best = 0;
+  let run = 0;
+  let previous: string | null = null;
+
+  for (const day of days) {
+    run = previous !== null && addDays(previous, 1) === day ? run + 1 : 1;
+    best = Math.max(best, run);
+    previous = day;
+  }
+  return best;
 }

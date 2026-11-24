@@ -81,5 +81,24 @@ export function useHabits() {
     commit([...snapshot.habits, habit]);
   }
 
-  return { ...state, addHabit };
+  /**
+   * Flips one day for one habit. Dates outside the habit's life (before it was
+   * created, or in the future) are ignored rather than clamped.
+   */
+  function toggle(habitId: string, date: string): void {
+    loadOnce();
+    const habit = snapshot.habits.find((entry) => entry.id === habitId);
+    if (!habit || date < habit.createdAt || date > todayISO()) return;
+
+    const completions = habit.completions.includes(date)
+      ? habit.completions.filter((day) => day !== date)
+      : [...habit.completions, date].sort();
+    commit(
+      snapshot.habits.map((entry) =>
+        entry.id === habitId ? { ...entry, completions } : entry,
+      ),
+    );
+  }
+
+  return { ...state, addHabit, toggle };
 }

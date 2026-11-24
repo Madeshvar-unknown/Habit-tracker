@@ -3,14 +3,21 @@
 import { useState } from "react";
 import HabitCard from "@/components/HabitCard";
 import HabitFormDialog from "@/components/HabitFormDialog";
-import { formatHeaderDate } from "@/lib/dates";
+import { formatHeaderDate, todayISO } from "@/lib/dates";
 import { nextColor } from "@/lib/habits";
 import { primaryButton } from "@/lib/styles";
 import { useHabits } from "@/lib/useHabits";
 
 export default function HabitTracker() {
-  const { habits, hydrated, storageWarning, addHabit } = useHabits();
+  const { habits, hydrated, storageWarning, addHabit, toggle } = useHabits();
   const [formOpen, setFormOpen] = useState(false);
+  // Reading the clock during prerender is blocked by Next, and the value would
+  // anyway be wrong for a returning visitor, so it waits for hydration.
+  const today = hydrated ? todayISO() : null;
+  const doneToday =
+    today === null
+      ? 0
+      : habits.filter((habit) => habit.completions.includes(today)).length;
 
   return (
     <>
@@ -29,6 +36,11 @@ export default function HabitTracker() {
               />
             )}
           </p>
+          {hydrated && today !== null && habits.length > 0 && (
+            <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+              {doneToday} of {habits.length} done today
+            </p>
+          )}
         </div>
         <button
           type="button"
@@ -50,12 +62,19 @@ export default function HabitTracker() {
       )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {!hydrated ? (
+        {today === null ? (
           <ListSkeleton />
         ) : habits.length === 0 ? (
           <EmptyState onAdd={() => setFormOpen(true)} />
         ) : (
-          habits.map((habit) => <HabitCard key={habit.id} habit={habit} />)
+          habits.map((habit) => (
+            <HabitCard
+              key={habit.id}
+              habit={habit}
+              today={today}
+              onToggleToday={() => toggle(habit.id, today)}
+            />
+          ))
         )}
       </div>
 
