@@ -1,0 +1,178 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { COLOR_CLASSES, HABIT_COLORS, type HabitColor } from "@/lib/colors";
+import {
+  DESCRIPTION_MAX,
+  NAME_MAX,
+  nameError,
+  normalizeDescription,
+} from "@/lib/habits";
+import { primaryButton, secondaryButton, textInput } from "@/lib/styles";
+import type { HabitInput } from "@/lib/types";
+
+type Props = {
+  open: boolean;
+  defaultColor: HabitColor;
+  onClose: () => void;
+  onCreate: (input: HabitInput) => void;
+};
+
+/**
+ * Stays mounted so the browser can run its native close sequence: Esc, the
+ * `close` event, and focus restoration to whatever opened the dialog. Only the
+ * form is remounted per open, which is what resets its fields.
+ */
+export default function HabitFormDialog({
+  open,
+  defaultColor,
+  onClose,
+  onCreate,
+}: Props) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="habit-form-title"
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === dialogRef.current) onClose();
+      }}
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-xl backdrop:bg-zinc-950/40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+    >
+      {open && (
+        <HabitForm
+          defaultColor={defaultColor}
+          onCancel={onClose}
+          onCreate={onCreate}
+        />
+      )}
+    </dialog>
+  );
+}
+
+function HabitForm({
+  defaultColor,
+  onCancel,
+  onCreate,
+}: Omit<Props, "open" | "onClose"> & { onCancel: () => void }) {
+  const idPrefix = useId();
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [color, setColor] = useState<HabitColor>(defaultColor);
+  const [nameTouched, setNameTouched] = useState(false);
+
+  const error = nameError(name);
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNameTouched(true);
+    if (error !== null) return;
+
+    onCreate({
+      name,
+      description: normalizeDescription(description),
+      color,
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-5 p-6" noValidate>
+      <h2 id="habit-form-title" className="text-lg font-semibold">
+        New habit
+      </h2>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${idPrefix}-name`} className="text-sm font-medium">
+          Name
+        </label>
+        <input
+          id={`${idPrefix}-name`}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          onBlur={() => setNameTouched(true)}
+          maxLength={NAME_MAX}
+          aria-invalid={nameTouched && error !== null}
+          aria-describedby={
+            nameTouched && error !== null ? `${idPrefix}-name-error` : undefined
+          }
+          placeholder="Meditate"
+          className={textInput}
+        />
+        {nameTouched && error !== null && (
+          <p
+            id={`${idPrefix}-name-error`}
+            role="alert"
+            className="text-sm text-rose-600 dark:text-rose-400"
+          >
+            {error}
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor={`${idPrefix}-description`}
+          className="text-sm font-medium"
+        >
+          Description{" "}
+          <span className="font-normal text-zinc-500">(optional)</span>
+        </label>
+        <input
+          id={`${idPrefix}-description`}
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          maxLength={DESCRIPTION_MAX}
+          aria-describedby={`${idPrefix}-description-hint`}
+          placeholder="Ten minutes before breakfast"
+          className={textInput}
+        />
+        <p id={`${idPrefix}-description-hint`} className="sr-only">
+          Up to {DESCRIPTION_MAX} characters.
+        </p>
+      </div>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1.5 text-sm font-medium">Colour</legend>
+        <div className="flex flex-wrap gap-2">
+          {HABIT_COLORS.map((option) => {
+            const selected = option === color;
+            return (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={selected}
+                aria-label={COLOR_CLASSES[option].label}
+                onClick={() => setColor(option)}
+                className={`h-8 w-8 rounded-full ring-offset-2 ring-offset-white transition dark:ring-offset-zinc-900 ${
+                  COLOR_CLASSES[option].fill
+                } ${
+                  selected
+                    ? "ring-2 ring-zinc-900 dark:ring-white"
+                    : "ring-1 ring-black/10 hover:scale-105 dark:ring-white/20"
+                }`}
+              />
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <div className="mt-1 flex justify-end gap-2">
+        <button type="button" onClick={onCancel} className={secondaryButton}>
+          Cancel
+        </button>
+        <button type="submit" disabled={error !== null} className={primaryButton}>
+          Save habit
+        </button>
+      </div>
+    </form>
+  );
+}

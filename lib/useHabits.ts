@@ -1,0 +1,85 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { todayISO } from "@/lib/dates";
+import { loadHabits, saveHabits } from "@/lib/storage";
+import type { Habit, HabitInput } from "@/lib/types";
+
+type Snapshot = {
+  habits: Habit[];
+  /** True once the clock and localStorage are readable, i.e. after hydration. */
+  hydrated: boolean;
+  /** True when the browser refused the last write. */
+  storageWarning: boolean;
+};
+
+/**
+ * The server and the hydration render both use this snapshot: they cannot see
+ * the clock or localStorage, so rendering anything derived from them earlier
+ * would make the pre-rendered HTML and the client tree disagree.
+ */
+const SERVER_SNAPSHOT: Snapshot = {
+  habits: [],
+  hydrated: false,
+  storageWarning: false,
+};
+
+let snapshot: Snapshot = SERVER_SNAPSHOT;
+let loaded = false;
+const listeners = new Set<() => void>();
+
+function loadOnce(): void {
+  if (loaded) return;
+  loaded = true;
+  snapshot = { habits: loadHabits(), hydrated: true, storageWarning: false };
+}
+
+function subscribe(listener: () => void): () => void {
+  loadOnce();
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getSnapshot(): Snapshot {
+  return snapshot;
+}
+
+function getServerSnapshot(): Snapshot {
+  return SERVER_SNAPSHOT;
+}
+
+/**
+ * Replaces the visible habits and persists them. Callers other than user
+ * mutations (a future cross-tab rehydrate) must not use this: writing there
+ * would echo the value straight back into localStorage.
+ */
+function commit(habits: Habit[]): void {
+  const saved = saveHabits(habits);
+  snapshot = { habits, hydrated: true, storageWarning: !saved };
+  for (const listener of listeners) listener();
+}
+
+export function useHabits() {
+  const state = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot,
+  );
+
+  function addHabit(input: HabitInput): void {
+    loadOnce();
+    const habit: Habit = {
+      id: crypto.randomUUID(),
+      name: input.name.trim(),
+      description: input.description,
+      color: input.color,
+      createdAt: todayISO(),
+      completions: [],
+    };
+    commit([...snapshot.habits, habit]);
+  }
+
+  return { ...state, addHabit };
+}

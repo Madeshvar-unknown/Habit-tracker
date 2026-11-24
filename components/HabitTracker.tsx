@@ -1,37 +1,78 @@
 "use client";
 
-import { useMounted } from "@/lib/use-mounted";
-
-const DATE_FORMAT: Intl.DateTimeFormatOptions = {
-  weekday: "long",
-  month: "long",
-  day: "numeric",
-};
+import { useState } from "react";
+import HabitCard from "@/components/HabitCard";
+import HabitFormDialog from "@/components/HabitFormDialog";
+import { formatHeaderDate } from "@/lib/dates";
+import { nextColor } from "@/lib/habits";
+import { primaryButton } from "@/lib/styles";
+import { useHabits } from "@/lib/useHabits";
 
 export default function HabitTracker() {
-  const mounted = useMounted();
+  const { habits, hydrated, storageWarning, addHabit } = useHabits();
+  const [formOpen, setFormOpen] = useState(false);
 
   return (
     <>
-      <p className="mb-8 text-sm text-zinc-500 dark:text-zinc-400">
-        {mounted ? (
-          new Date().toLocaleDateString(undefined, DATE_FORMAT)
-        ) : (
-          <span
-            aria-hidden="true"
-            className="inline-block h-4 w-52 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800"
-          />
-        )}
-      </p>
+      <header className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            Habits
+          </h1>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            {hydrated ? (
+              formatHeaderDate(new Date())
+            ) : (
+              <span
+                aria-hidden="true"
+                className="inline-block h-4 w-52 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800"
+              />
+            )}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setFormOpen(true)}
+          className={`${primaryButton} w-full sm:w-auto`}
+        >
+          New habit
+        </button>
+      </header>
+
+      {storageWarning && (
+        <p
+          role="alert"
+          className="mb-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          Changes can&apos;t be saved in this browser, so they will be lost when
+          you reload.
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {mounted ? <EmptyState /> : <ListSkeleton />}
+        {!hydrated ? (
+          <ListSkeleton />
+        ) : habits.length === 0 ? (
+          <EmptyState onAdd={() => setFormOpen(true)} />
+        ) : (
+          habits.map((habit) => <HabitCard key={habit.id} habit={habit} />)
+        )}
       </div>
+
+      <HabitFormDialog
+        open={formOpen}
+        defaultColor={nextColor(habits)}
+        onClose={() => setFormOpen(false)}
+        onCreate={(input) => {
+          addHabit(input);
+          setFormOpen(false);
+        }}
+      />
     </>
   );
 }
 
-function EmptyState() {
+function EmptyState({ onAdd }: { onAdd: () => void }) {
   return (
     <section className="rounded-2xl border border-dashed border-zinc-300 bg-white/60 px-6 py-16 text-center md:col-span-2 xl:col-span-3 dark:border-zinc-700 dark:bg-zinc-900/40">
       <h2 className="text-lg font-medium">No habits yet</h2>
@@ -39,6 +80,13 @@ function EmptyState() {
         Habits you add will show up here with their streak and the last 30 days
         of progress.
       </p>
+      <button
+        type="button"
+        onClick={onAdd}
+        className={`${primaryButton} mt-6`}
+      >
+        Add your first habit
+      </button>
     </section>
   );
 }
