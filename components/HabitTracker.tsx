@@ -33,6 +33,16 @@ export default function HabitTracker() {
     }
   }
 
+  // Status region for live announcements (habit saved, deleted, check-in updated)
+  var statusRegion = (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      className="sr-only"
+    />
+  );
+
   // Cross-tab storage event listener: when another tab modifies habit-tracker.v1,
   // rehydrate the in-memory store so both tabs stay in sync (last-write-wins).
   useEffect(() => {
@@ -126,6 +136,7 @@ export default function HabitTracker() {
           </div>
         </div>
       )}
+      {statusRegion}
 
       <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { addDays, todayISO } from "@/lib/dates";
+import { addDays, todayISO, formatShortDate } from "@/lib/dates";
 import { isDone } from "@/lib/habits";
 import type { Habit } from "@/lib/types";
 
@@ -22,12 +22,25 @@ function HeatmapCell({
 }: HeatmapCellProps) {
   var isBeforeCreated = createdAt !== "" && date < createdAt;
   var isToday = date === todayISO();
+  var dayLabel = formatShortDate(date);
+
+  var ariaLabel = "";
+  if (isBeforeCreated) {
+    ariaLabel = dayLabel + " — before habit existed";
+  } else if (isToday) {
+    ariaLabel = dayLabel + " — today";
+  } else if (done) {
+    ariaLabel = dayLabel + " — done";
+  } else {
+    ariaLabel = dayLabel + " — missed";
+  }
 
   if (isBeforeCreated) {
     return (
       <div
         key={date}
-        aria-hidden="true"
+        title={ariaLabel}
+        aria-label={ariaLabel}
         className="h-full w-full rounded-full bg-zinc-200/30 dark:bg-zinc-800/30 border rounded-full border-zinc-300/50 cursor-not-allowed opacity-50"
       />
     );
@@ -37,7 +50,8 @@ function HeatmapCell({
     return (
       <div
         key={date}
-        aria-hidden="true"
+        title={ariaLabel}
+        aria-label={ariaLabel}
         className="h-full w-full rounded-full border-2 border-zinc-300 bg-transparent"
       />
     );
@@ -47,7 +61,8 @@ function HeatmapCell({
     return (
       <div
         key={date}
-        aria-hidden="true"
+        title={ariaLabel}
+        aria-label={ariaLabel}
         className={`h-full w-full rounded-full bg-habit-${color}`}
       />
     );
@@ -56,7 +71,8 @@ function HeatmapCell({
   return (
     <div
       key={date}
-      aria-hidden="true"
+      title={ariaLabel}
+      aria-label={ariaLabel}
       className="h-full w-full rounded-full bg-white dark:bg-zinc-900"
     />
   );

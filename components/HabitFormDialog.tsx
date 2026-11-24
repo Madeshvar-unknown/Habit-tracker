@@ -51,6 +51,7 @@ export default function HabitFormDialog({
     <dialog
       ref={dialogRef}
       aria-labelledby="habit-form-title"
+      aria-describedby="habit-form-desc"
       onClose={onClose}
       onClick={(event) => {
         if (event.target === dialogRef.current) onClose();
@@ -86,6 +87,7 @@ function HabitForm({
     isEdit && initialHabit ? initialHabit.color : defaultColor
   );
   const [nameTouched, setNameTouched] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
 
   const error = nameError(name);
 
@@ -107,13 +109,17 @@ function HabitForm({
         color,
       });
     }
+    setSubmitSuccess(isEdit ? "Habit updated" : "Habit saved");
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5 p-6" noValidate>
+    <form onSubmit={submit} className="flex flex-col gap-5 p-6" noValidate aria-live="polite" aria-atomic="true">
       <h2 id="habit-form-title" className="text-lg font-semibold">
         New habit
       </h2>
+      <p id="habit-form-desc" className="sr-only">
+        Add a new habit with name, description, and color.
+      </p>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`${idPrefix}-name`} className="text-sm font-medium">
@@ -191,10 +197,10 @@ function HabitForm({
       </fieldset>
 
       <div className="mt-1 flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className={secondaryButton}>
+        <button type="button" onClick={onCancel} className={secondaryButton} aria-label="Cancel habit form">
           Cancel
         </button>
-        <button type="submit" disabled={error !== null} className={primaryButton}>
+        <button type="submit" disabled={error !== null} className={primaryButton} aria-label={submitSuccess || "Save habit"}>
           Save habit
         </button>
       </div>
