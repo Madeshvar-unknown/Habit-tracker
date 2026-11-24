@@ -9,13 +9,19 @@ import {
   normalizeDescription,
 } from "@/lib/habits";
 import { primaryButton, secondaryButton, textInput } from "@/lib/styles";
-import type { HabitInput } from "@/lib/types";
+import type { Habit, HabitInput } from "@/lib/types";
 
 type Props = {
   open: boolean;
   defaultColor: HabitColor;
   onClose: () => void;
   onCreate: (input: HabitInput) => void;
+  /** When true, the form is in edit mode pre-filled with the habit's current values. */
+  isEdit?: boolean;
+  /** The habit being edited, used only when isEdit is true. */
+  initialHabit?: Habit;
+  /** Called when saving an edited habit; receives the updated habit input. */
+  onEdit?: (input: HabitInput) => void;
 };
 
 /**
@@ -26,8 +32,11 @@ type Props = {
 export default function HabitFormDialog({
   open,
   defaultColor,
+  isEdit,
+  initialHabit,
   onClose,
   onCreate,
+  onEdit,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -50,9 +59,12 @@ export default function HabitFormDialog({
     >
       {open && (
         <HabitForm
-          defaultColor={defaultColor}
+          defaultColor={isEdit && initialHabit ? initialHabit.color : defaultColor}
           onCancel={onClose}
           onCreate={onCreate}
+          onEdit={onEdit}
+          isEdit={isEdit}
+          initialHabit={initialHabit}
         />
       )}
     </dialog>
@@ -63,11 +75,16 @@ function HabitForm({
   defaultColor,
   onCancel,
   onCreate,
+  onEdit,
+  isEdit,
+  initialHabit,
 }: Omit<Props, "open" | "onClose"> & { onCancel: () => void }) {
   const idPrefix = useId();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [color, setColor] = useState<HabitColor>(defaultColor);
+  const [color, setColor] = useState<HabitColor>(
+    isEdit && initialHabit ? initialHabit.color : defaultColor
+  );
   const [nameTouched, setNameTouched] = useState(false);
 
   const error = nameError(name);
@@ -77,11 +94,19 @@ function HabitForm({
     setNameTouched(true);
     if (error !== null) return;
 
-    onCreate({
-      name,
-      description: normalizeDescription(description),
-      color,
-    });
+    if (isEdit && onEdit) {
+      onEdit({
+        name: name.trim(),
+        description: normalizeDescription(description),
+        color,
+      });
+    } else {
+      onCreate({
+        name: name.trim(),
+        description: normalizeDescription(description),
+        color,
+      });
+    }
   }
 
   return (

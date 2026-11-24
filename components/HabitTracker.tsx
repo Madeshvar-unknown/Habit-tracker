@@ -9,8 +9,18 @@ import { primaryButton } from "@/lib/styles";
 import { useHabits } from "@/lib/useHabits";
 
 export default function HabitTracker() {
-  const { habits, storageWarning, addHabit, toggle, hydrated } = useHabits();
+  const {
+    habits,
+    storageWarning,
+    addHabit,
+    toggle,
+    editHabit,
+    hydrated,
+  } = useHabits();
+
   const [formOpen, setFormOpen] = useState(false);
+  const [editedHabitId, setEditedHabitId] = useState<string | null>(null);
+
   // One clock read for the whole page: the header, the summary, and every
   // card's toggle address the same day. Reading it during prerender is blocked
   // by Next and would be wrong for a returning visitor, so it waits for
@@ -74,6 +84,8 @@ export default function HabitTracker() {
               habit={habit}
               today={today}
               onToggleToday={() => toggle(habit.id, today)}
+              onEdit={() => setEditedHabitId(habit.id)
+              }
             />
           ))
         )}
@@ -82,9 +94,23 @@ export default function HabitTracker() {
       <HabitFormDialog
         open={formOpen}
         defaultColor={nextColor(habits)}
-        onClose={() => setFormOpen(false)}
+        isEdit={editedHabitId !== null}
+        initialHabit={
+          editedHabitId !== null ? habits.find((h) => h.id === editedHabitId) : undefined
+        }
+        onClose={() => {
+          setEditedHabitId(null);
+          setFormOpen(false);
+        }}
         onCreate={(input) => {
           addHabit(input);
+          setFormOpen(false);
+        }}
+        onEdit={(habitInput) => {
+          if (editedHabitId) {
+            editHabit(editedHabitId, habitInput);
+          }
+          setEditedHabitId(null);
           setFormOpen(false);
         }}
       />

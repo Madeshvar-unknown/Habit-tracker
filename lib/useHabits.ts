@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { isISODate, todayISO } from "@/lib/dates";
-import { isDone } from "@/lib/habits";
+import { isDone, normalizeDescription } from "@/lib/habits";
 import { loadHabits, saveHabits } from "@/lib/storage";
 import type { Habit, HabitInput } from "@/lib/types";
 
@@ -103,5 +103,27 @@ export function useHabits() {
     );
   }
 
-  return { ...state, addHabit, toggle };
+  /**
+   * Edits an existing habit. Pre-fills the form with the habit's current values,
+   * persists the updated habit to localStorage, and re-renders the card.
+   */
+  function editHabit(habitId: string, input: HabitInput): void {
+    loadOnce();
+    const habit = snapshot.habits.find((entry) => entry.id === habitId);
+    if (!habit) return;
+
+    const updated: Habit = {
+      ...habit,
+      name: input.name.trim(),
+      description: input.description ? normalizeDescription(input.description) : null,
+      color: input.color,
+    };
+    commit(
+      snapshot.habits.map((entry) =>
+        entry.id === habitId ? updated : entry,
+      ),
+    );
+  }
+
+  return { ...state, addHabit, toggle, editHabit };
 }

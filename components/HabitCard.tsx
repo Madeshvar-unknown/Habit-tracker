@@ -8,9 +8,10 @@ type Props = {
   habit: Habit;
   today: string;
   onToggleToday: () => void;
+  onEdit: () => void;
 };
 
-export default function HabitCard({ habit, today, onToggleToday }: Props) {
+export default function HabitCard({ habit, today, onToggleToday, onEdit }: Props) {
   var _a = COLOR_CLASSES[habit.color], fill = _a.fill, border = _a.border, tint = _a.tint;
   var doneToday = habit.completions.includes(today);
   var current = currentStreak(habit.completions, habit.createdAt, today);
@@ -24,6 +25,7 @@ export default function HabitCard({ habit, today, onToggleToday }: Props) {
     (doneToday ? border + " " + tint + " text-zinc-900 dark:text-zinc-50" : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700");
 
   var ariaLabel = "Check in " + habit.name + " for " + formatShortDate(today);
+  var editAriaLabel = "Edit habit " + habit.name;
 
   return (
     <article className={classNameCard}>
@@ -79,6 +81,14 @@ export default function HabitCard({ habit, today, onToggleToday }: Props) {
             </svg>
           )}
           Done
+        </button>
+        <button
+          type="button"
+          aria-label={editAriaLabel}
+          className="mt-2 text-sm text-zinc-500 dark:text-zinc-400 hover:underline"
+          onClick={onEdit}
+        >
+          Edit
         </button>
       </div>
     </article>
