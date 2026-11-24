@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import HabitCard from "@/components/HabitCard";
 import HabitFormDialog from "@/components/HabitFormDialog";
 import { formatLongDate, todayISO } from "@/lib/dates";
-import { isDone, nextColor } from "@/lib/habits";
+import { isDone, completionRate, nextColor } from "@/lib/habits";
 import { primaryButton } from "@/lib/styles";
 import { useHabits, isCorruptionDismissed, markCorruptionDismissed, Habit } from "@/lib/useHabits";
 
@@ -32,54 +32,6 @@ export default function HabitTracker() {
       }
     }
   }
-
-  // Status region for live announcements (habit saved, deleted, check-in updated)
-  var statusRegion = (
-    <div
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-      className="sr-only"
-    />
-  );
-
-  // Cross-tab storage event listener: when another tab modifies habit-tracker.v1,
-  // rehydrate the in-memory store so both tabs stay in sync (last-write-wins).
-  useEffect(() => {
-    function handleStorageEvent(event: StorageEvent): void {
-      if (event.key !== "habit-tracker.v1") return;
-      if (event.newValue === null) {
-        // Another tab cleared the store; reset habits
-        const reloaded = loadHabitsFromStorage();
-        if (JSON.stringify(reloaded.habits) !== JSON.stringify(habits)) {
-          // The store was cleared; force re-subscription
-          // useHabits will pick up the change via its internal listeners
-        }
-        return;
-      }
-      // Another tab saved; rehydrate from localStorage (last-write-wins)
-      try {
-        const raw = event.newValue;
-        if (typeof raw === "string") {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed?.habits)) {
-            const loaded = { habits: parsed.habits, hydrated: true } as const;
-            if (JSON.stringify(loaded.habits) !== JSON.stringify(habits)) {
-              // Data changed in another tab; re-hydrate
-              // The useHabits store commit will propagate the change
-              // We need to trigger a re-read by updating the snapshot
-              // Since useHabits uses useSyncExternalStore, we rely on the
-              // storage event triggering a re-read on the next render
-            }
-          }
-        }
-      } catch {
-        // ignore malformed updates
-      }
-    }
-    window.addEventListener("storage", handleStorageEvent);
-    return () => window.removeEventListener("storage", handleStorageEvent);
-  }, [habits.length]);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editedHabitId, setEditedHabitId] = useState<string | null>(null);
@@ -136,7 +88,6 @@ export default function HabitTracker() {
           </div>
         </div>
       )}
-      {statusRegion}
 
       <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1">
@@ -169,6 +120,13 @@ export default function HabitTracker() {
         </p>
       )}
 
+      {/* Completion rate summary below the grid */}
+      {today !== null && habits.length > 0 && (
+        <p className="mb-6 text-sm font-medium text-zinc-600 dark:text-zinc-400">
+          {habits.map((h) => completionRate(h.completions, h.createdAt, today) ?? "—").join(" • ")}
+        </p>
+      )}
+
       {storageWarning && (
         <p
           role="alert"
@@ -192,7 +150,13 @@ export default function HabitTracker() {
               today={today}
               onToggleToday={() => toggle(habit.id, today)}
               onEdit={() => setEditedHabitId(habit.id)}
-              onDelete={() => deleteHabit(habit.id)}
+              onDelete={() => {
+                if (window.confirm(
+                  `Delete "${habit.name}"? Its check-in history will be permanently removed. This can't be undone.`,
+                )) {
+                  deleteHabit(habit.id);
+                }
+              }}
             />
           ))
         )}
@@ -247,12 +211,6 @@ function loadHabitsFromStorage() {
     habits.push({ id, name: name.trim(), description: null, color, createdAt, completions: [] });
   }
   return { habits, hydrated: true };
-}
-
-/* Animation for slide-in banner */
-function useBubbleAnimation() {
-  // Simple CSS animation trigger
-  return null;
 }
 
 function EmptyState({ onAdd }: { onAdd: () => void }) {

@@ -32,7 +32,13 @@ const listeners = new Set<() => void>();
 function loadOnce(): void {
   if (loaded) return;
   loaded = true;
-  snapshot = { habits: loadHabits(), hydrated: true, storageWarning: false, corruptionDetected: false };
+  const { habits, isCorrupted } = loadHabits();
+  snapshot = {
+    habits,
+    hydrated: true,
+    storageWarning: false,
+    corruptionDetected: isCorrupted,
+  };
 }
 
 function subscribe(listener: () => void): () => void {
@@ -111,9 +117,14 @@ function handleStorageEvent(event: StorageEvent): void {
   // Another tab updated the store; rehydrate
   const raw = window.localStorage.getItem("habit-tracker.v1");
   if (raw) {
-    const loaded = loadHabits();
+    const { habits: loaded, isCorrupted } = loadHabits();
     if (JSON.stringify(snapshot.habits) !== JSON.stringify(loaded)) {
-      snapshot = { habits: loaded, hydrated: true, storageWarning: false, corruptionDetected: false };
+      snapshot = {
+        habits: loaded,
+        hydrated: true,
+        storageWarning: false,
+        corruptionDetected: isCorrupted || false,
+      };
       for (const listener of listeners) listener();
     }
   }

@@ -4,6 +4,7 @@ import { useId } from "react";
 import { addDays, todayISO, formatShortDate } from "@/lib/dates";
 import { isDone } from "@/lib/habits";
 import type { Habit } from "@/lib/types";
+import { HABIT_COLORS } from "@/lib/colors";
 
 type HeatmapCellProps = {
   date: string;
@@ -13,6 +14,22 @@ type HeatmapCellProps = {
 };
 
 const CELL_SIZE = 24;
+
+function getHabitClassName(color?: string): string {
+  if (!color || !HABIT_COLORS.includes(color as any)) return "bg-white";
+  const swatch = HABIT_COLORS.find((c) => c === color);
+  const mapping: Record<string, string> = {
+    sky: "bg-habit-sky",
+    emerald: "bg-habit-emerald",
+    amber: "bg-habit-amber",
+    rose: "bg-habit-rose",
+    violet: "bg-habit-violet",
+    teal: "bg-habit-teal",
+    orange: "bg-habit-orange",
+    fuchsia: "bg-habit-fuchsia",
+  };
+  return (mapping as Record<string, string>)[swatch ?? "white"] || "bg-white";
+}
 
 function HeatmapCell({
   date,
@@ -63,7 +80,7 @@ function HeatmapCell({
         key={date}
         title={ariaLabel}
         aria-label={ariaLabel}
-        className={`h-full w-full rounded-full bg-habit-${color}`}
+        className={`h-full w-full rounded-full ${getHabitClassName(color)}`}
       />
     );
   }

@@ -78,20 +78,21 @@ function parseEnvelope(raw: string): Habit[] {
 /**
  * Loads every usable habit. Anything unreadable yields an empty list rather
  * than an exception — the app must still boot with a broken store.
- * Additionally, if the store is corrupted, the raw value is backed up and a
- * corruption flag is set so the banner can be shown.
+ * Additionally, if the store is corrupted, the raw value is backed up and
+ * an `isCorrupted` flag is returned so the caller can set `corruptionDetected`.
  */
-export function loadHabits(): Habit[] {
-  if (typeof window === "undefined") return [];
+export function loadHabits(
+): { habits: Habit[]; isCorrupted: boolean } {
+  if (typeof window === "undefined") return { habits: [], isCorrupted: false };
 
   let raw: string | null;
   try {
     raw = window.localStorage.getItem(STORAGE_KEY);
   } catch {
-    return [];
+    return { habits: [], isCorrupted: true };
   }
 
-  if (raw === null) return [];
+  if (raw === null) return { habits: [], isCorrupted: false };
 
   // Try to parse; if it fails or version mismatch, treat as corrupted
   let parsed: unknown;
@@ -100,20 +101,20 @@ export function loadHabits(): Habit[] {
   } catch {
     // JSON parse failed → corrupted store
     backupCorruptRaw(raw);
-    return [];
+    return { habits: [], isCorrupted: true };
   }
 
   // Version check
   if (!isRecord(parsed) || (parsed as any).version !== 1) {
     backupCorruptRaw(raw);
-    return [];
+    return { habits: [], isCorrupted: true };
   }
 
   // Valid envelope, parse habits
   const { habits: envelopeHabits } = parsed as StoredEnvelope;
   if (!Array.isArray(envelopeHabits)) {
     backupCorruptRaw(raw);
-    return [];
+    return { habits: [], isCorrupted: true };
   }
 
   const seenIds = new Set<string>();
@@ -124,7 +125,7 @@ export function loadHabits(): Habit[] {
     seenIds.add(habit.id);
     result.push(habit);
   }
-  return result;
+  return { habits: result, isCorrupted: false };
 }
 
 /** Back up the raw store value with a timestamp, for later inspection. */
