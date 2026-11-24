@@ -6,6 +6,17 @@ const HEADER_FORMAT: Intl.DateTimeFormatOptions = {
   day: "numeric",
 };
 
+const SHORT_FORMAT: Intl.DateTimeFormatOptions = {
+  month: "short",
+  day: "numeric",
+};
+
+/** Midday local time for a calendar day: noon cannot be moved by a DST shift. */
+function atNoon(iso: string, dayOffset = 0): Date {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(year, month - 1, day + dayOffset, 12);
+}
+
 /**
  * Calendar day in the device's local time zone. Never derived from
  * `toISOString()`, which would shift the day for anyone not on UTC.
@@ -22,21 +33,21 @@ export function todayISO(): string {
 }
 
 /**
- * Shifts a calendar day by `days`. Built from local parts at noon so a DST
- * transition can never move the result to the neighbouring day.
+ * Shifts a calendar day by `days`. Local-parts arithmetic at noon, never epoch
+ * milliseconds, so a DST transition cannot move the result to another day.
  */
 export function addDays(iso: string, days: number): string {
-  const [year, month, day] = iso.split("-").map(Number);
-  return toISODate(new Date(year, month - 1, day + days, 12));
+  return toISODate(atNoon(iso, days));
+}
+
+/** "Tuesday, November 24" for the page header. */
+export function formatLongDate(iso: string): string {
+  return atNoon(iso).toLocaleDateString(undefined, HEADER_FORMAT);
 }
 
 /** "Nov 24" for labels and accessible names. */
 export function formatShortDate(iso: string): string {
-  const [year, month, day] = iso.split("-").map(Number);
-  return new Date(year, month - 1, day, 12).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
+  return atNoon(iso).toLocaleDateString(undefined, SHORT_FORMAT);
 }
 
 /** True for a real calendar day in `YYYY-MM-DD` form (rejects Feb 30). */
@@ -54,8 +65,4 @@ export function isISODate(value: string): boolean {
     date.getMonth() === month - 1 &&
     date.getDate() === day
   );
-}
-
-export function formatHeaderDate(date: Date): string {
-  return date.toLocaleDateString(undefined, HEADER_FORMAT);
 }

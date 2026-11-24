@@ -3,44 +3,39 @@
 import { useState } from "react";
 import HabitCard from "@/components/HabitCard";
 import HabitFormDialog from "@/components/HabitFormDialog";
-import { formatHeaderDate, todayISO } from "@/lib/dates";
-import { nextColor } from "@/lib/habits";
+import { formatLongDate, todayISO } from "@/lib/dates";
+import { isDone, nextColor } from "@/lib/habits";
 import { primaryButton } from "@/lib/styles";
 import { useHabits } from "@/lib/useHabits";
 
 export default function HabitTracker() {
-  const { habits, hydrated, storageWarning, addHabit, toggle } = useHabits();
+  const { habits, storageWarning, addHabit, toggle, hydrated } = useHabits();
   const [formOpen, setFormOpen] = useState(false);
-  // Reading the clock during prerender is blocked by Next, and the value would
-  // anyway be wrong for a returning visitor, so it waits for hydration.
+  // One clock read for the whole page: the header, the summary, and every
+  // card's toggle address the same day. Reading it during prerender is blocked
+  // by Next and would be wrong for a returning visitor, so it waits for
+  // hydration.
   const today = hydrated ? todayISO() : null;
   const doneToday =
-    today === null
-      ? 0
-      : habits.filter((habit) => habit.completions.includes(today)).length;
+    today === null ? 0 : habits.filter((habit) => isDone(habit, today)).length;
 
   return (
     <>
-      <header className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1">
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             Habits
           </h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            {hydrated ? (
-              formatHeaderDate(new Date())
-            ) : (
+            {today === null ? (
               <span
                 aria-hidden="true"
                 className="inline-block h-4 w-52 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800"
               />
+            ) : (
+              formatLongDate(today)
             )}
           </p>
-          {hydrated && today !== null && habits.length > 0 && (
-            <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-              {doneToday} of {habits.length} done today
-            </p>
-          )}
         </div>
         <button
           type="button"
@@ -50,6 +45,12 @@ export default function HabitTracker() {
           New habit
         </button>
       </header>
+
+      {today !== null && habits.length > 0 && (
+        <p className="mb-6 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+          {doneToday} of {habits.length} done today
+        </p>
+      )}
 
       {storageWarning && (
         <p

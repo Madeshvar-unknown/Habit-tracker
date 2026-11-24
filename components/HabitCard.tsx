@@ -1,6 +1,7 @@
 import { COLOR_CLASSES } from "@/lib/colors";
 import { formatShortDate } from "@/lib/dates";
-import { currentStreak, longestStreak } from "@/lib/habits";
+import { currentStreak, longestStreak, completionRate } from "@/lib/habits";
+import Heatmap from "@/components/Heatmap";
 import type { Habit } from "@/lib/types";
 
 type Props = {
@@ -10,17 +11,24 @@ type Props = {
 };
 
 export default function HabitCard({ habit, today, onToggleToday }: Props) {
-  const { fill, border, tint } = COLOR_CLASSES[habit.color];
-  const doneToday = habit.completions.includes(today);
-  const current = currentStreak(habit.completions, habit.createdAt, today);
-  const longest = longestStreak(habit.completions, habit.createdAt);
+  var _a = COLOR_CLASSES[habit.color], fill = _a.fill, border = _a.border, tint = _a.tint;
+  var doneToday = habit.completions.includes(today);
+  var current = currentStreak(habit.completions, habit.createdAt, today);
+  var longest = longestStreak(habit.completions, habit.createdAt);
+  var rate = completionRate(habit.completions, habit.createdAt, today);
+
+  var classNameCard =
+    "relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900";
+  var classNameButton =
+    "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors " +
+    (doneToday ? border + " " + tint + " text-zinc-900 dark:text-zinc-50" : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700");
+
+  var ariaLabel = "Check in " + habit.name + " for " + formatShortDate(today);
 
   return (
-    <article className="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-      <span
-        aria-hidden="true"
-        className={`absolute inset-y-0 left-0 w-1 ${fill}`}
-      />
+    <article className={classNameCard}>
+      <Heatmap habit={habit} today={today} />
+
       <div className="flex items-start justify-between gap-4 pl-2">
         <div className="min-w-0">
           <h2 className="text-lg font-medium break-words">{habit.name}</h2>
@@ -33,27 +41,26 @@ export default function HabitCard({ habit, today, onToggleToday }: Props) {
             <span className="font-medium text-zinc-900 dark:text-zinc-100">
               {current === 0
                 ? "No streak yet"
-                : `${current} day${current === 1 ? "" : "s"} streak`}
+                : current + " day" + (current === 1 ? "" : "s") + " streak"}
             </span>
             <span aria-hidden="true">·</span>
             <span>
               Best <span className="font-medium">{longest}</span>
             </span>
           </p>
+          {rate !== null && (
+            <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+              {rate}
+            </p>
+          )}
         </div>
 
         <button
           type="button"
           aria-pressed={doneToday}
-          aria-label={`${doneToday ? "Undo check-in" : "Check in"} ${
-            habit.name
-          } for ${formatShortDate(today)}`}
+          aria-label={ariaLabel}
           onClick={onToggleToday}
-          className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors ${
-            doneToday
-              ? `${border} ${tint} text-zinc-900 dark:text-zinc-50`
-              : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
-          }`}
+          className={classNameButton}
         >
           {doneToday && (
             <svg
@@ -71,7 +78,7 @@ export default function HabitCard({ habit, today, onToggleToday }: Props) {
               />
             </svg>
           )}
-          {doneToday ? "Done" : "Check in"}
+          Done
         </button>
       </div>
     </article>

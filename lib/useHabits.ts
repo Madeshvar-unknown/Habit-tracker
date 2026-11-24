@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { todayISO } from "@/lib/dates";
+import { isISODate, todayISO } from "@/lib/dates";
+import { isDone } from "@/lib/habits";
 import { loadHabits, saveHabits } from "@/lib/storage";
 import type { Habit, HabitInput } from "@/lib/types";
 
@@ -82,15 +83,17 @@ export function useHabits() {
   }
 
   /**
-   * Flips one day for one habit. Dates outside the habit's life (before it was
-   * created, or in the future) are ignored rather than clamped.
+   * Flips one day for one habit. A day the habit did not exist for, or one in
+   * the future of the device clock, is ignored rather than clamped: the caller
+   * may be a tab that has been open across midnight.
    */
   function toggle(habitId: string, date: string): void {
     loadOnce();
     const habit = snapshot.habits.find((entry) => entry.id === habitId);
-    if (!habit || date < habit.createdAt || date > todayISO()) return;
+    if (!habit || !isISODate(date)) return;
+    if (date < habit.createdAt || date > todayISO()) return;
 
-    const completions = habit.completions.includes(date)
+    const completions = isDone(habit, date)
       ? habit.completions.filter((day) => day !== date)
       : [...habit.completions, date].sort();
     commit(

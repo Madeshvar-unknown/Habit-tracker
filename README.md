@@ -4,9 +4,10 @@ A daily habit tracker built with Next.js, TypeScript, and Tailwind CSS.
 
 ## Status
 
-Work in progress. Habits can be added and persist to `localStorage`; check-ins,
-streaks, the 30-day heatmap, editing, and deletion land in the following
-tickets. There is no backend and no account.
+Work in progress. Habits can be added and persist to `localStorage`, and each
+one can be checked in for today with a current and longest streak. The 30-day
+heatmap, completion rate, editing, and deletion land in the following tickets.
+There is no backend and no account.
 
 ## Running
 
@@ -32,3 +33,6 @@ npm run build
 - Tailwind class names are resolved by a source scan; habit colours are CSS
   variables in `app/globals.css` exposed as `bg-habit-*` utilities and listed
   in `lib/colors.ts`. Never build a class name by concatenation.
+- Days are local `YYYY-MM-DD` strings and every comparison between them is a
+  plain string comparison. `addDays` in `lib/dates.ts` does local-parts
+  arithmetic, so a DST change cannot shift a day.
