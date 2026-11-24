@@ -149,7 +149,10 @@ export default function HabitTracker() {
               habit={habit}
               today={today}
               onToggleToday={() => toggle(habit.id, today)}
-              onEdit={() => setEditedHabitId(habit.id)}
+              onEdit={() => {
+              setEditedHabitId(habit.id);
+              setFormOpen(true);
+            }}
               onDelete={() => {
                 if (window.confirm(
                   `Delete "${habit.name}"? Its check-in history will be permanently removed. This can't be undone.`,
