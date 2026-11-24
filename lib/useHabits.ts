@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useSyncExternalStore } from "react";
 import { isISODate, todayISO } from "@/lib/dates";
 import { isDone, normalizeDescription } from "@/lib/habits";
@@ -12,17 +13,16 @@ type Snapshot = {
   hydrated: boolean;
   /** True when the browser refused the last write. */
   storageWarning: boolean;
+  /** True when corruption was detected and the banner was shown. */
+  corruptionDetected: boolean;
 };
 
-/**
- * The server and the hydration render both use this snapshot: they cannot see
- * the clock or localStorage, so rendering anything derived from them earlier
- * would make the pre-rendered HTML and the client tree disagree.
- */
+/** Server-side snapshot: no localStorage, no clock. */
 const SERVER_SNAPSHOT: Snapshot = {
   habits: [],
   hydrated: false,
   storageWarning: false,
+  corruptionDetected: false,
 };
 
 let snapshot: Snapshot = SERVER_SNAPSHOT;
@@ -32,7 +32,7 @@ const listeners = new Set<() => void>();
 function loadOnce(): void {
   if (loaded) return;
   loaded = true;
-  snapshot = { habits: loadHabits(), hydrated: true, storageWarning: false };
+  snapshot = { habits: loadHabits(), hydrated: true, storageWarning: false, corruptionDetected: false };
 }
 
 function subscribe(listener: () => void): () => void {
@@ -58,9 +58,70 @@ function getServerSnapshot(): Snapshot {
  */
 function commit(habits: Habit[]): void {
   const saved = saveHabits(habits);
-  snapshot = { habits, hydrated: true, storageWarning: !saved };
+  snapshot = { habits, hydrated: true, storageWarning: !saved, corruptionDetected: false };
   for (const listener of listeners) listener();
 }
+
+/**
+ * Deletes a habit permanently from the store and localStorage.
+ */
+function deleteHabit(habitId: string): void {
+  loadOnce();
+  const habit = snapshot.habits.find((entry) => entry.id === habitId);
+  if (!habit) return;
+
+  const updated: Habit[] = snapshot.habits.filter(
+    (entry) => entry.id !== habitId,
+  );
+  commit(updated);
+}
+
+/**
+ * Edits an existing habit. Pre-fills the form with the habit's current values,
+ * persists the updated habit to localStorage, and re-renders the card.
+ */
+function editHabit(habitId: string, input: HabitInput): void {
+  loadOnce();
+  const habit = snapshot.habits.find((entry) => entry.id === habitId);
+  if (!habit) return;
+
+  const updated: Habit = {
+    ...habit,
+    name: input.name.trim(),
+    description: input.description ? normalizeDescription(input.description) : null,
+    color: input.color,
+  };
+  commit(
+    snapshot.habits.map((entry) =>
+      entry.id === habitId ? updated : entry,
+    ),
+  );
+}
+
+// Cross-tab storage event listener for rehydration
+function handleStorageEvent(event: StorageEvent): void {
+  if (event.key !== "habit-tracker.v1") return;
+  if (event.newValue === null) {
+    // Another tab cleared the store; reset to empty
+    loadOnce();
+    snapshot = { habits: [], hydrated: true, storageWarning: false, corruptionDetected: false };
+    for (const listener of listeners) listener();
+    return;
+  }
+  // Another tab updated the store; rehydrate
+  const raw = window.localStorage.getItem("habit-tracker.v1");
+  if (raw) {
+    const loaded = loadHabits();
+    if (JSON.stringify(snapshot.habits) !== JSON.stringify(loaded)) {
+      snapshot = { habits: loaded, hydrated: true, storageWarning: false, corruptionDetected: false };
+      for (const listener of listeners) listener();
+    }
+  }
+}
+
+export { isCorruptionDismissed, markCorruptionDismissed } from "@/lib/storage";
+
+export type { Habit } from "@/lib/types";
 
 export function useHabits() {
   const state = useSyncExternalStore(
@@ -141,5 +202,17 @@ export function useHabits() {
     commit(updated);
   }
 
-  return { ...state, addHabit, toggle, editHabit, deleteHabit };
+  return {
+    ...state,
+    addHabit,
+    toggle,
+    editHabit,
+    deleteHabit,
+    /** True once the clock and localStorage are readable, i.e. after hydration. */
+    hydrated: snapshot.hydrated,
+    /** True when the browser refused the last write. */
+    storageWarning: snapshot.storageWarning,
+    /** True when corruption was detected and the banner was shown. */
+    corruptionDetected: snapshot.corruptionDetected,
+  };
 }

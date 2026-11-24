@@ -3,6 +3,7 @@ import { isHabitColor, nameError, normalizeDescription } from "@/lib/habits";
 import type { Habit, StoredEnvelope } from "@/lib/types";
 
 export const STORAGE_KEY = "habit-tracker.v1";
+export const CORRUPT_STORAGE_KEY = "habit-tracker.v1.corrupt";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -41,15 +42,25 @@ function parseHabit(value: unknown): Habit | null {
   return { id, name: name.trim(), description, color, createdAt, completions };
 }
 
+/**
+ * Parses the storage envelope. Returns an empty array when the envelope is
+ * unreadable (JSON parse failure) or the version is not 1.
+ * Valid habits are salvaged even when some records are damaged.
+ */
 function parseEnvelope(raw: string): Habit[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
+    // JSON parse failed → fully corrupted
     return [];
   }
 
-  if (!isRecord(parsed) || parsed.version !== 1) return [];
+  if (!isRecord(parsed) || (parsed as any).version !== 1) {
+    // version > 1 or missing/invalid → treat as unreadable
+    return [];
+  }
+
   const { habits } = parsed;
   if (!Array.isArray(habits)) return [];
 
@@ -65,8 +76,10 @@ function parseEnvelope(raw: string): Habit[] {
 }
 
 /**
- * Reads every usable habit. Anything unreadable yields an empty list rather
+ * Loads every usable habit. Anything unreadable yields an empty list rather
  * than an exception — the app must still boot with a broken store.
+ * Additionally, if the store is corrupted, the raw value is backed up and a
+ * corruption flag is set so the banner can be shown.
  */
 export function loadHabits(): Habit[] {
   if (typeof window === "undefined") return [];
@@ -77,7 +90,72 @@ export function loadHabits(): Habit[] {
   } catch {
     return [];
   }
-  return raw === null ? [] : parseEnvelope(raw);
+
+  if (raw === null) return [];
+
+  // Try to parse; if it fails or version mismatch, treat as corrupted
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    // JSON parse failed → corrupted store
+    backupCorruptRaw(raw);
+    return [];
+  }
+
+  // Version check
+  if (!isRecord(parsed) || (parsed as any).version !== 1) {
+    backupCorruptRaw(raw);
+    return [];
+  }
+
+  // Valid envelope, parse habits
+  const { habits: envelopeHabits } = parsed as StoredEnvelope;
+  if (!Array.isArray(envelopeHabits)) {
+    backupCorruptRaw(raw);
+    return [];
+  }
+
+  const seenIds = new Set<string>();
+  const result: Habit[] = [];
+  for (const value of envelopeHabits) {
+    const habit = parseHabit(value);
+    if (habit === null || seenIds.has(habit.id)) continue;
+    seenIds.add(habit.id);
+    result.push(habit);
+  }
+  return result;
+}
+
+/** Back up the raw store value with a timestamp, for later inspection. */
+function backupCorruptRaw(raw: string): void {
+  try {
+    const ts = new Date().toISOString();
+    window.localStorage.setItem(
+      CORRUPT_STORAGE_KEY + "." + ts,
+      raw,
+    );
+  } catch {
+    // ignore backup failures
+  }
+}
+
+/** Checks whether the corruption banner has been dismissed in this session. */
+export function isCorruptionDismissed(): boolean {
+  try {
+    return window.localStorage.getItem("corruption-dismissed") === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Mark the corruption banner as dismissed for this session. */
+export function markCorruptionDismissed(): void {
+  try {
+    window.localStorage.setItem("corruption-dismissed", "1");
+  } catch {
+    // ignore
+  }
 }
 
 /** Returns `false` when the browser refused the write (quota, private mode). */

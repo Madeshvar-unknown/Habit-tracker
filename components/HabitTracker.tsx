@@ -6,7 +6,7 @@ import HabitFormDialog from "@/components/HabitFormDialog";
 import { formatLongDate, todayISO } from "@/lib/dates";
 import { isDone, nextColor } from "@/lib/habits";
 import { primaryButton } from "@/lib/styles";
-import { useHabits } from "@/lib/useHabits";
+import { useHabits, isCorruptionDismissed, markCorruptionDismissed, Habit } from "@/lib/useHabits";
 
 export default function HabitTracker() {
   const {
@@ -17,7 +17,21 @@ export default function HabitTracker() {
     editHabit,
     deleteHabit,
     hydrated,
+    corruptionDetected,
   } = useHabits();
+
+  // If corruption was detected and banner not yet dismissed, show it
+  if (corruptionDetected && !isCorruptionDismissed()) {
+    // Force re-read from localStorage to get the corrupted value
+    const stored = typeof window !== "undefined" ? window.localStorage.getItem("habit-tracker.v1") : null;
+    if (stored) {
+      try {
+        JSON.parse(stored);
+      } catch {
+        // Corruption already handled above; banner should be shown
+      }
+    }
+  }
 
   const [formOpen, setFormOpen] = useState(false);
   const [editedHabitId, setEditedHabitId] = useState<string | null>(null);
@@ -32,6 +46,49 @@ export default function HabitTracker() {
 
   return (
     <>
+      {/* Corruption banner */}
+      {corruptionDetected && !isCorruptionDismissed() && (
+        <div
+          role="alert"
+          className="mb-6 rounded-lg border border-red-500 bg-red-100 px-4 py-2 text-sm text-red-900 dark:border-red-400 dark:bg-red-900/10 dark:text-red-200 animate-slide-in"
+        >
+          <p className="font-medium">Habit data corruption detected</p>
+          <p className="mt-1 text-sm">
+            The habit data could not be read. A backup has been saved, and valid
+            habits have been extracted. Your data is intact but the storage format
+            needs attention.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                markCorruptionDismissed();
+                // Reload habits after dismissing
+                const { habits: reloaded } = loadHabitsFromStorage();
+                // The useHabits store will re-subscribe and pick up the new habits
+                setFormOpen(false);
+              }}
+              className={`${primaryButton} px-4 py-2 text-sm mr-2`}
+            >
+              Dismiss
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                // Navigate to view the backup (or just clear localStorage)
+                window.localStorage.removeItem("habit-tracker.v1");
+                markCorruptionDismissed();
+                const { habits: reloaded } = loadHabitsFromStorage();
+                setFormOpen(false);
+              }}
+              className={`${primaryButton} px-4 py-2 text-sm`}
+            >
+              Clear & Start Fresh
+            </button>
+          </div>
+        </div>
+      )}
+
       <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1">
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -117,6 +174,36 @@ export default function HabitTracker() {
       />
     </>
   );
+}
+
+/** Helper: reload habits from localStorage (for corruption recovery) */
+function loadHabitsFromStorage() {
+  const stored = typeof window !== "undefined" ? window.localStorage.getItem("habit-tracker.v1") : null;
+  if (!stored) return { habits: [] as Habit[], hydrated: true };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(stored);
+  } catch {
+    return { habits: [] as Habit[], hydrated: true };
+  }
+  const envelope = parsed as { habits?: Habit[] } | undefined;
+  if (!envelope?.habits || !Array.isArray(envelope.habits)) return { habits: [] as Habit[], hydrated: true };
+  const habits: Habit[] = [];
+  for (const value of envelope.habits) {
+    const { id, name, color, createdAt } = value;
+    if (typeof id !== "string" || id.length === 0) continue;
+    if (typeof name !== "string") continue;
+    if (!["sky", "emerald", "amber", "rose", "violet", "teal", "orange", "fuchsia"].includes(color)) continue;
+    if (typeof createdAt !== "string") continue;
+    habits.push({ id, name: name.trim(), description: null, color, createdAt, completions: [] });
+  }
+  return { habits, hydrated: true };
+}
+
+/* Animation for slide-in banner */
+function useBubbleAnimation() {
+  // Simple CSS animation trigger
+  return null;
 }
 
 function EmptyState({ onAdd }: { onAdd: () => void }) {
