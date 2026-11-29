@@ -4,6 +4,7 @@ import { useTheme } from "next-themes";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -82,48 +83,52 @@ export function ThemeSwitcher() {
         }
       />
       <DropdownMenuContent align="end">
-        <DropdownMenuLabel>Appearance</DropdownMenuLabel>
-        {MODES.map(({ id, label, icon: Icon }) => {
-          const active = theme === id;
-          return (
-            <DropdownMenuItem
-              key={id}
-              onClick={() => setTheme(id)}
-              className={cn(
-                active ? "bg-primary text-primary-foreground" : "",
-              )}
-            >
-              <Icon className="mr-2 h-4 w-4" />
-              {label}
-              {active && <Check className="ml-auto h-4 w-4" />}
-            </DropdownMenuItem>
-          );
-        })}
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel>Accent color</DropdownMenuLabel>
-        {ACCENT_PRESETS.map((preset) => {
-          const active = activeAccent === preset.id;
-          return (
-            <DropdownMenuItem
-              key={preset.id}
-              onClick={() => setAccent(preset.id)}
-              className={cn(
-                "flex items-center gap-2.5",
-                active ? "bg-primary text-primary-foreground" : "",
-              )}
-            >
-              <span
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+          {MODES.map(({ id, label, icon: Icon }) => {
+            const active = theme === id;
+            return (
+              <DropdownMenuItem
+                key={id}
+                onClick={() => setTheme(id)}
                 className={cn(
-                  "size-5 rounded-full border border-white/20",
-                  active ? "ring-2 ring-inset" : "",
+                  active ? "bg-primary text-primary-foreground" : "",
                 )}
-                style={{ backgroundColor: preset.primary }}
-              />
-              {preset.label}
-              {active && <Check className="ml-auto h-4 w-4" />}
-            </DropdownMenuItem>
-          );
-        })}
+              >
+                <Icon className="mr-2 h-4 w-4" />
+                {label}
+                {active && <Check className="ml-auto h-4 w-4" />}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Accent color</DropdownMenuLabel>
+          {ACCENT_PRESETS.map((preset) => {
+            const active = activeAccent === preset.id;
+            return (
+              <DropdownMenuItem
+                key={preset.id}
+                onClick={() => setAccent(preset.id)}
+                className={cn(
+                  "flex items-center gap-2.5",
+                  active ? "bg-primary text-primary-foreground" : "",
+                )}
+              >
+                <span
+                  className={cn(
+                    "size-5 rounded-full border border-white/20",
+                    active ? "ring-2 ring-inset" : "",
+                  )}
+                  style={{ backgroundColor: preset.primary }}
+                />
+                {preset.label}
+                {active && <Check className="ml-auto h-4 w-4" />}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );
