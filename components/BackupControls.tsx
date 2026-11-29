@@ -106,6 +106,7 @@ export function BackupControls({
       <Button
         onClick={handleExport}
         disabled={disabled}
+        variant="outline"
         className="text-sm"
       >
         <Download data-icon="inline-start" />
@@ -115,6 +116,7 @@ export function BackupControls({
         ref={importButton}
         onClick={handleImportClick}
         disabled={disabled || importing}
+        variant="outline"
         className="text-sm"
       >
         <Upload data-icon="inline-start" />

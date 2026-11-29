@@ -112,6 +112,7 @@ export default function HabitTracker() {
           <Button
             type="button"
             onClick={() => setFormOpen(true)}
+            variant="outline"
             className="w-full sm:w-auto"
           >
             <Plus data-icon="inline-start" />

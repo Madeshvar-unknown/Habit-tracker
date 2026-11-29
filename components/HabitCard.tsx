@@ -74,9 +74,16 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
       />
       <Card
         className={cn(
-          "rounded-2xl border border-zinc-200 bg-white p-0 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 hover:shadow-md transition-shadow duration-200 glass",
+          "rounded-2xl border border-zinc-200 bg-white p-0 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 hover:shadow-md transition-all duration-300 glass",
           doneToday ? "ring-1 ring-inset ring-primary/20" : "",
         )}
+        style={
+          doneToday
+            ? {
+                boxShadow: `0 0 24px ${COLOR_CLASSES[habit.color].color}40`,
+              }
+            : undefined
+        }
       >
         <CardHeader className="flex items-start justify-between gap-3 px-5 pt-4 pb-1">
           <div className="min-w-0 flex-1 pl-4">
@@ -120,8 +127,9 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
             {doneToday ? (
               <CheckCircle2
                 aria-hidden="true"
-                className="h-4 w-4"
+                className="h-5 w-5 scale-110"
                 data-icon="inline-start"
+                style={{ color: COLOR_CLASSES[habit.color].color }}
               />
             ) : (
               <svg
