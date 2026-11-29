@@ -16,11 +16,15 @@ function TooltipProvider({
   )
 }
 
-function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
+function Tooltip<Payload = unknown>({
+  ...props
+}: TooltipPrimitive.Root.Props<Payload>) {
   return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
 }
 
-function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
+function TooltipTrigger<Payload = unknown>({
+  ...props
+}: TooltipPrimitive.Trigger.Props<Payload>) {
   return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
 }
 
@@ -62,4 +66,10 @@ function TooltipContent({
   )
 }
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
+/**
+ * Creates a handle that lets many triggers share one tooltip. A grid of days
+ * would otherwise need a root, a portal and a popup per cell.
+ */
+const createHandle = TooltipPrimitive.createHandle
+
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, createHandle }

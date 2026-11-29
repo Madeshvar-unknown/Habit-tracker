@@ -8,6 +8,7 @@ import { nextColor, categoriesOf, filterHabits, type HabitFilter } from "@/lib/h
 import { useHabits, isCorruptionDismissed, markCorruptionDismissed } from "@/lib/useHabits";
 import { Button } from "@/components/ui/button";
 import { TodayProgress } from "@/components/TodayProgress";
+import YearCalendar from "@/components/YearCalendar";
 import { BackupControls } from "@/components/BackupControls";
 import { HabitFilterBar } from "@/components/HabitFilterBar";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
@@ -129,6 +130,12 @@ export default function HabitTracker() {
       {today !== null && (
         <>
           <TodayProgress habits={habits} today={today} />
+
+          {habits.length > 0 && (
+            <div className="mb-6">
+              <YearCalendar habits={habits} today={today} />
+            </div>
+          )}
 
           <HabitFilterBar
             habits={habits}

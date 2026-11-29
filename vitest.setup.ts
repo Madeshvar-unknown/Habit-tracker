@@ -47,6 +47,42 @@ if (!window.matchMedia) {
   });
 }
 
+// jsdom has no IntersectionObserver, and Motion's `useInView` creates one
+// unconditionally. The stub reports every observed element as visible.
+if (!window.IntersectionObserver) {
+  class StubIntersectionObserver implements IntersectionObserver {
+    readonly root: Element | Document | null = null;
+    readonly rootMargin: string = "";
+    readonly thresholds: ReadonlyArray<number> = [0];
+
+    constructor(private readonly callback: IntersectionObserverCallback) {}
+
+    observe(target: Element): void {
+      this.callback(
+        [
+          {
+            isIntersecting: true,
+            target,
+            intersectionRatio: 1,
+          } as IntersectionObserverEntry,
+        ],
+        this,
+      );
+    }
+
+    unobserve(): void {}
+    disconnect(): void {}
+    takeRecords(): IntersectionObserverEntry[] {
+      return [];
+    }
+  }
+
+  Object.defineProperty(window, "IntersectionObserver", {
+    writable: true,
+    value: StubIntersectionObserver,
+  });
+}
+
 // Vitest 4 installs its own `URL.createObjectURL` that converts a jsdom Blob
 // through Node's internal buffer API, which jsdom's Blob does not expose —
 // calling it throws `Cannot read properties of undefined (reading '_buffer')`.

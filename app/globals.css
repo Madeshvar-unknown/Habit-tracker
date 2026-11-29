@@ -52,6 +52,27 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* Year calendar. The empty day and the four completion levels are mixed
+     from `--primary`, so the whole scale follows the chosen accent colour. */
+  --calendar-empty: oklch(0.922 0 0);
+  --calendar-before: oklch(0.955 0 0);
+  --calendar-level-1: color-mix(
+    in oklab,
+    var(--primary) 25%,
+    var(--calendar-empty)
+  );
+  --calendar-level-2: color-mix(
+    in oklab,
+    var(--primary) 45%,
+    var(--calendar-empty)
+  );
+  --calendar-level-3: color-mix(
+    in oklab,
+    var(--primary) 68%,
+    var(--calendar-empty)
+  );
+  --calendar-level-4: var(--primary);
 }
 
 @theme inline {
@@ -141,6 +162,11 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+
+  /* The calendar's neutral day is a shade above the card so an empty day is
+     still visible in dark mode. */
+  --calendar-empty: oklch(0.269 0 0);
+  --calendar-before: oklch(0.235 0 0);
 }
 
 @layer base {
