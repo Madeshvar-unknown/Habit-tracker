@@ -47,10 +47,12 @@ if (!window.matchMedia) {
   });
 }
 
-if (!URL.createObjectURL) {
-  URL.createObjectURL = vi.fn(() => "blob:mock");
-  URL.revokeObjectURL = vi.fn();
-}
+// Vitest 4 installs its own `URL.createObjectURL` that converts a jsdom Blob
+// through Node's internal buffer API, which jsdom's Blob does not expose —
+// calling it throws `Cannot read properties of undefined (reading '_buffer')`.
+// Always replace it so code under test can create object URLs.
+URL.createObjectURL = vi.fn(() => "blob:mock");
+URL.revokeObjectURL = vi.fn();
 
 if (!HTMLDialogElement.prototype.showModal) {
   HTMLDialogElement.prototype.showModal = function showModal() {

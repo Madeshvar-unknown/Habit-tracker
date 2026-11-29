@@ -35,7 +35,13 @@ export function BackupControls({
 
   const handleExport = useCallback(() => {
     if (!today) return;
-    downloadBackup([...habits], today);
+    setError(null);
+    setStatus(null);
+    // `downloadBackup` never throws; it reports whether the browser accepted
+    // the download so a refusal is visible instead of silently doing nothing.
+    if (!downloadBackup([...habits], today)) {
+      setError("Could not export the backup file.");
+    }
   }, [habits, today]);
 
   const handleImportClick = useCallback(() => {

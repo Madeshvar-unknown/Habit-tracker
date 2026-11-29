@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   backupFileName,
   downloadBackup,
@@ -103,25 +103,34 @@ describe("parseBackup", () => {
 });
 
 describe("downloadBackup", () => {
-  it("creates and revokes an object URL and triggers a download anchor", () => {
-    const originalCreateObjectURL = URL.createObjectURL;
-    const originalRevokeObjectURL = URL.revokeObjectURL;
+  let originalCreateObjectURL: typeof URL.createObjectURL;
+  let originalRevokeObjectURL: typeof URL.revokeObjectURL;
+
+  beforeEach(() => {
+    originalCreateObjectURL = URL.createObjectURL;
+    originalRevokeObjectURL = URL.revokeObjectURL;
     URL.createObjectURL = vi.fn(() => "blob:mock");
     URL.revokeObjectURL = vi.fn();
+  });
 
+  afterEach(() => {
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
+  });
+
+  it("creates and revokes an object URL and triggers a download anchor", () => {
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click");
 
     const originalAppendChild = document.body.appendChild.bind(document.body);
-    const originalRemoveChild = document.body.removeChild.bind(document.body);
     const captured: { anchor: HTMLAnchorElement | null } = { anchor: null };
     document.body.appendChild = ((node: Node) => {
       if (node instanceof HTMLAnchorElement) captured.anchor = node;
       return originalAppendChild(node);
     }) as typeof document.body.appendChild;
-    document.body.removeChild = originalRemoveChild;
 
-    downloadBackup([HABIT], "2026-01-15");
+    const result = downloadBackup([HABIT], "2026-01-15");
 
+    expect(result).toBe(true);
     expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
@@ -130,8 +139,24 @@ describe("downloadBackup", () => {
 
     clickSpy.mockRestore();
     document.body.appendChild = originalAppendChild;
-    document.body.removeChild = originalRemoveChild;
-    URL.createObjectURL = originalCreateObjectURL;
-    URL.revokeObjectURL = originalRevokeObjectURL;
+  });
+
+  it("does not throw when the browser refuses the object URL", () => {
+    URL.createObjectURL = vi.fn(() => {
+      throw new Error("object URLs are blocked");
+    });
+
+    expect(() => downloadBackup([HABIT], "2026-01-15")).not.toThrow();
+    expect(downloadBackup([HABIT], "2026-01-15")).toBe(false);
+  });
+
+  it("leaves no anchor behind when the download fails", () => {
+    URL.createObjectURL = vi.fn(() => {
+      throw new Error("object URLs are blocked");
+    });
+
+    downloadBackup([HABIT], "2026-01-15");
+
+    expect(document.querySelectorAll("a[download]")).toHaveLength(0);
   });
 });

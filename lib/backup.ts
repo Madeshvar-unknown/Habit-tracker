@@ -41,21 +41,30 @@ export function parseBackup(raw: string): {
 /**
  * Downloads `habits` as a JSON backup file named for `today`. Creates a
  * blob, revokes its object URL in a `finally`, and never throws.
+ *
+ * Returns `false` when the browser refuses to produce the download (a
+ * blocked object URL, a detached document), so the caller can tell the user
+ * instead of leaving an unhandled error in the click handler.
  */
-export function downloadBackup(habits: Habit[], today: string): void {
+export function downloadBackup(habits: Habit[], today: string): boolean {
   let url: string | undefined;
+  let anchor: HTMLAnchorElement | undefined;
   try {
     const blob = new Blob([serializeBackup(habits)], {
       type: "application/json",
     });
     url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
+    anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = backupFileName(today);
     document.body.appendChild(anchor);
     anchor.click();
-    document.body.removeChild(anchor);
+    return true;
+  } catch {
+    return false;
   } finally {
+    // The anchor may never have been appended, so remove it defensively.
+    anchor?.remove();
     if (url !== undefined) {
       URL.revokeObjectURL(url);
     }

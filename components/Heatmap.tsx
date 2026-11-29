@@ -62,9 +62,12 @@ function HeatmapCell({
       onBlur={onBlur}
       onClick={onClick}
       className={cn(
-        "h-full w-full rounded-sm transition-all duration-200 motion-reduce:transition-none border border-transparent transform hover:scale-[1.08] active:scale-95",
+        // `aspect-square` gives the cell an intrinsic height. `h-full` cannot:
+        // the grid rows are auto-sized, so a percentage height resolves against
+        // an indefinite area and the row collapses to the cell's borders.
+        "aspect-square w-full rounded-sm transition-all duration-200 motion-reduce:transition-none border border-transparent transform hover:scale-[1.08] active:scale-95",
         isBefore
-          ? "bg-zinc-100/40 dark:bg-zinc-800/40 border-zinc-200/40 opacity-60"
+          ? "bg-zinc-200/50 dark:bg-zinc-800/50 border-zinc-300/50"
           : status === "today-done"
             ? cn(
                 "ring-2 ring-zinc-900 dark:ring-white shadow-sm",
@@ -72,12 +75,12 @@ function HeatmapCell({
               )
             : status === "today-pending"
               ? cn(
-                  "border-2 border-zinc-300 dark:border-zinc-700 hover:border-zinc-400 dark:hover:border-zinc-500",
-                  "bg-zinc-50 dark:bg-zinc-900/50",
+                  "border-2 border-zinc-300 dark:border-zinc-600 hover:border-zinc-400 dark:hover:border-zinc-500",
+                  "bg-zinc-100 dark:bg-zinc-800",
                 )
               : status === "done"
                 ? cn(getHabitClassName(color), "hover:opacity-90")
-                : "bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800",
+                : "bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700",
       )}
       disabled={false}
       data-cell-index={String(index)}
