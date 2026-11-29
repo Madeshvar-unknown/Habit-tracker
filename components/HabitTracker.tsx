@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { TodayProgress } from "@/components/TodayProgress";
 import { BackupControls } from "@/components/BackupControls";
 import { HabitFilterBar } from "@/components/HabitFilterBar";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
+import { Plus } from "lucide-react";
 
 export default function HabitTracker() {
   const {
@@ -105,18 +107,22 @@ export default function HabitTracker() {
             )}
           </p>
         </div>
-        <Button
-          type="button"
-          onClick={() => setFormOpen(true)}
-          className="w-full sm:w-auto"
-        >
-          New habit
-        </Button>
-        <BackupControls
-          habits={habits}
-          hydrated={hydrated}
-          today={today}
-        />
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <ThemeSwitcher />
+          <Button
+            type="button"
+            onClick={() => setFormOpen(true)}
+            className="w-full sm:w-auto"
+          >
+            <Plus data-icon="inline-start" />
+            New habit
+          </Button>
+          <BackupControls
+            habits={habits}
+            hydrated={hydrated}
+            today={today}
+          />
+        </div>
       </header>
 
       {today !== null && (

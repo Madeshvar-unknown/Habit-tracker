@@ -47,6 +47,11 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* Accent palette presets — default Emerald, overridden by the Theme
+     Switcher via inline styles on <html> and read through --accent-*. */
+  --accent-primary: #10b981;
+  --accent-ring: #34d399;
 }
 
 @theme inline {
@@ -135,6 +140,8 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+    --accent-primary: #10b981;
+    --accent-ring: #34d399;
   }
 }
 
@@ -144,8 +151,31 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Layered atmospheric background: subtle radial glow at the top over
+       the canvas, keeping the surface readable. */
+    background-image: radial-gradient(
+      circle at 50% 0%,
+      oklch(from var(--accent-primary) h c l / 12%) 0%,
+      transparent 40%
+    ),
+    radial-gradient(
+      circle at 80% -10%,
+      oklch(from var(--accent-ring) h c l / 8%) 0%,
+      transparent 35%
+    );
+    background-attachment: fixed;
   }
   html {
     @apply font-sans;
+  }
+
+  /* Elevated, tinted glass surface with a crisp subtle border.
+     Intentionally sets no background-color so it layers over surface
+     utilities without overriding them. */
+  .glass {
+    @apply border border-border/60 backdrop-blur-md shadow-sm;
+  }
+  .glass-dark {
+    @apply border border-white/10 backdrop-blur-md shadow-sm;
   }
 }

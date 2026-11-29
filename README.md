@@ -4,9 +4,13 @@ A daily habit tracker built with Next.js, TypeScript, and Tailwind CSS.
 
 ## Status
 
-Work in progress. Habits can be added and persist to `localStorage`, and each
-one can be checked in for today with a current and longest streak. The 30-day
-heatmap, completion rate, editing, and deletion land in the following tickets.
+Shipped: habit create/edit/delete, check-ins with streaks, 30-day heatmap with
+weekday-aligned header, category assignment with card badge, category + status
+filter bar, daily progress bar, export/import backup (v1→v2 migration), and
+cross-tab rehydration.
+
+In progress: none.
+
 There is no backend and no account.
 
 ## Running
@@ -19,6 +23,7 @@ npm run dev
 ## Checks
 
 ```bash
+npm test
 npm run lint
 npx tsc --noEmit
 npm run build

@@ -12,6 +12,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  CheckCircle2,
+  Flame,
+  Trophy,
+  Target,
+} from "lucide-react";
+import { cn } from "cn";
 import type { Habit } from "@/lib/types";
 
 type Props = {
@@ -23,7 +30,7 @@ type Props = {
 };
 
 export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelete }: Props) {
-  const { border, tint } = COLOR_CLASSES[habit.color];
+  const { border, tint, fill } = COLOR_CLASSES[habit.color];
   const doneToday = habit.completions.includes(today);
   const current = currentStreak(habit.completions, habit.createdAt, today);
   const longest = longestStreak(habit.completions, habit.createdAt);
@@ -40,21 +47,39 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
   const descId = "habit-desc-" + habit.id;
   const streakId = "habit-streak-" + habit.id;
 
-  const toggleButtonClass =
-    "w-[44px] h-[44px] shrink-0 rounded-full border px-0 text-sm font-medium transition-colors " +
-    (doneToday
-      ? border + " " + tint + " text-zinc-900 dark:text-zinc-50"
-      : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700");
+  const toggleButtonClass = cn(
+    "w-[44px] h-[44px] shrink-0 rounded-full border px-0 text-sm font-medium transition-all duration-300",
+    doneToday
+      ? cn(border, tint, "text-zinc-900 dark:text-zinc-50")
+      : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700",
+  );
 
   return (
     <article
-      className="relative overflow-hidden group"
+      className={cn(
+        "relative overflow-hidden group",
+        doneToday ? tint : "",
+      )}
       aria-labelledby={nameId}
       aria-describedby={descId + " " + streakId}
     >
-      <Card className="rounded-2xl border border-zinc-200 bg-white p-0 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 hover:shadow-md transition-shadow duration-200">
+      {/* Left color accent stripe matching the habit's color */}
+      <span
+        className={cn(
+          "absolute left-0 top-0 bottom-0 w-1",
+          fill,
+          doneToday ? "opacity-100" : "opacity-60",
+        )}
+        aria-hidden="true"
+      />
+      <Card
+        className={cn(
+          "rounded-2xl border border-zinc-200 bg-white p-0 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 hover:shadow-md transition-shadow duration-200 glass",
+          doneToday ? "ring-1 ring-inset ring-primary/20" : "",
+        )}
+      >
         <CardHeader className="flex items-start justify-between gap-3 px-5 pt-4 pb-1">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 pl-4">
             <CardTitle id={nameId} className="text-lg font-medium break-words">
               {habit.name}
             </CardTitle>
@@ -66,11 +91,18 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
                 {habit.description}
               </CardDescription>
             )}
-            <p id={streakId} className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-              {current === 0 ? "No streak yet" : current + " day" + (current === 1 ? "" : "s") + " streak"} — Best: {longest}
+            <p id={streakId} className="mt-2 flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
+              {current > 0 && (
+                <Flame className="h-3 w-3 text-amber-500 dark:text-amber-400" aria-hidden="true" />
+              )}
+              {current === 0 ? "No streak yet" : current + " day" + (current === 1 ? "" : "s") + " streak"}
+              {current > 0 ? " — Best: " : ""}
+              <Trophy className="h-3 w-3 text-zinc-400 dark:text-zinc-500 ml-0.5" aria-hidden="true" />
+              {longest}
             </p>
             {rate !== null && (
-              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="mt-1 flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
+                <Target className="h-3 w-3 text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
                 {rate}
               </p>
             )}
@@ -85,7 +117,13 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
             aria-roledescription="check-button"
             size="icon-sm"
           >
-            {doneToday && (
+            {doneToday ? (
+              <CheckCircle2
+                aria-hidden="true"
+                className="h-4 w-4"
+                data-icon="inline-start"
+              />
+            ) : (
               <svg
                 aria-hidden="true"
                 viewBox="0 0 20 20"

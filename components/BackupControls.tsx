@@ -9,6 +9,7 @@ import {
 } from "@/lib/backup";
 import { useHabits } from "@/lib/useHabits";
 import type { Habit } from "@/lib/types";
+import { Download, Upload } from "lucide-react";
 
 type BackupControlsProps = {
   habits: readonly Habit[];
@@ -107,6 +108,7 @@ export function BackupControls({
         disabled={disabled}
         className="text-sm"
       >
+        <Download data-icon="inline-start" />
         Export
       </Button>
       <Button
@@ -115,6 +117,7 @@ export function BackupControls({
         disabled={disabled || importing}
         className="text-sm"
       >
+        <Upload data-icon="inline-start" />
         Import
       </Button>
       <input

@@ -62,16 +62,19 @@ function HeatmapCell({
       onBlur={onBlur}
       onClick={onClick}
       className={cn(
-        "h-full w-full rounded-md transition-colors duration-200 motion-reduce:transition-none border border-transparent",
+        "h-full w-full rounded-sm transition-all duration-200 motion-reduce:transition-none border border-transparent transform hover:scale-[1.08] active:scale-95",
         isBefore
-          ? "bg-zinc-100/50 dark:bg-zinc-800/50 border-zinc-200/50 opacity-50"
+          ? "bg-zinc-100/40 dark:bg-zinc-800/40 border-zinc-200/40 opacity-60"
           : status === "today-done"
             ? cn(
                 "ring-2 ring-zinc-900 dark:ring-white shadow-sm",
                 getHabitClassName(color),
               )
             : status === "today-pending"
-              ? "border-2 border-zinc-300 bg-transparent dark:border-zinc-700 hover:border-zinc-400 dark:hover:border-zinc-500"
+              ? cn(
+                  "border-2 border-zinc-300 dark:border-zinc-700 hover:border-zinc-400 dark:hover:border-zinc-500",
+                  "bg-zinc-50 dark:bg-zinc-900/50",
+                )
               : status === "done"
                 ? cn(getHabitClassName(color), "hover:opacity-90")
                 : "bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800",
