@@ -1,0 +1,140 @@
+"use client";
+
+import { useCallback, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  downloadBackup,
+  parseBackup,
+  readBackupFile,
+} from "@/lib/backup";
+import { useHabits } from "@/lib/useHabits";
+import type { Habit } from "@/lib/types";
+
+type BackupControlsProps = {
+  habits: readonly Habit[];
+  hydrated: boolean;
+  today: string | null;
+};
+
+/**
+ * Export and import controls for the habit store. Rendered in the header
+ * action group alongside "New habit". Disabled until hydrated.
+ */
+export function BackupControls({
+  habits,
+  hydrated,
+  today,
+}: BackupControlsProps) {
+  const { replaceHabits } = useHabits();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const importButton = useRef<HTMLButtonElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+
+  const handleExport = useCallback(() => {
+    if (!today) return;
+    downloadBackup([...habits], today);
+  }, [habits, today]);
+
+  const handleImportClick = useCallback(() => {
+    setError(null);
+    setStatus(null);
+    fileInput.current?.click();
+  }, []);
+
+  const focusImport = useCallback(() => {
+    importButton.current?.focus();
+  }, []);
+
+  const handleFileChange = useCallback(
+    async (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (!file) {
+        focusImport();
+        return;
+      }
+
+      setImporting(true);
+      try {
+        const { raw, error: readError } = await readBackupFile(file);
+        if (readError || raw === null) {
+          setError(readError ?? "Could not read the backup file.");
+          focusImport();
+          return;
+        }
+
+        const { habits: parsed, skipped, error: parseError } =
+          parseBackup(raw);
+        if (parseError) {
+          setError(parseError);
+          focusImport();
+          return;
+        }
+
+        const currentCount = habits.length;
+        const incomingCount = parsed.length;
+        const confirmed = window.confirm(
+          `Replace your current ${currentCount} habits with ${incomingCount} from this backup? This can't be undone.`,
+        );
+
+        if (!confirmed) {
+          focusImport();
+          return;
+        }
+
+        replaceHabits(parsed);
+        const message = skipped > 0
+          ? `Imported ${incomingCount} habits; skipped ${skipped} invalid records`
+          : `Imported ${incomingCount} habits`;
+        setStatus(message);
+        focusImport();
+      } finally {
+        setImporting(false);
+        // Reset so the same file can be chosen again
+        event.target.value = "";
+      }
+    },
+    [habits, focusImport, replaceHabits],
+  );
+
+  const disabled = !hydrated;
+
+  return (
+    <div className="flex items-center gap-2">
+      <Button
+        onClick={handleExport}
+        disabled={disabled}
+        className="text-sm"
+      >
+        Export
+      </Button>
+      <Button
+        ref={importButton}
+        onClick={handleImportClick}
+        disabled={disabled || importing}
+        className="text-sm"
+      >
+        Import
+      </Button>
+      <input
+        ref={fileInput}
+        type="file"
+        accept="application/json,.json"
+        onChange={handleFileChange}
+        className="sr-only"
+        disabled={disabled}
+      />
+      {error && (
+        <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">
+          {error}
+        </p>
+      )}
+      {status && (
+        <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">
+          {status}
+        </p>
+      )}
+    </div>
+  );
+}

@@ -1,15 +1,32 @@
 import { HABIT_COLORS, type HabitColor } from "@/lib/colors";
-import { addDays } from "@/lib/dates";
+import { addDays, formatShortDate } from "@/lib/dates";
 import type { Habit } from "@/lib/types";
 
 export const NAME_MAX = 60;
 export const DESCRIPTION_MAX = 200;
+export const CATEGORY_MAX = 30;
+export const DEFAULT_CATEGORY = "General";
 
 /** Inline validation message for a habit name, or `null` when it is valid. */
 export function nameError(name: string): string | null {
   const trimmed = name.trim();
   if (!trimmed) return "Give the habit a name.";
   if (trimmed.length > NAME_MAX) return `Keep it under ${NAME_MAX} characters.`;
+  return null;
+}
+
+/** Trims a category, defaulting a blank one to `General`. */
+export function normalizeCategory(raw: string): string {
+  const trimmed = raw.trim();
+  return trimmed ? trimmed : DEFAULT_CATEGORY;
+}
+
+/** Inline validation message for a category, or `null` when it is valid. */
+export function categoryError(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (trimmed.length > CATEGORY_MAX) {
+    return `Keep it under ${CATEGORY_MAX} characters.`;
+  }
   return null;
 }
 
@@ -27,6 +44,12 @@ export function nextColor(habits: readonly Pick<Habit, "color">[]): HabitColor {
 export function normalizeDescription(raw: string): string | null {
   const trimmed = raw.trim();
   return trimmed ? trimmed : null;
+}
+
+/** Distinct, trimmed categories across habits, sorted with `localeCompare`. */
+export function categoriesOf(habits: readonly Habit[]): string[] {
+  const categories = new Set(habits.map((h) => h.category.trim()));
+  return [...categories].sort((a, b) => a.localeCompare(b));
 }
 
 /** True when the habit is checked in on `day`. */
@@ -122,4 +145,77 @@ export function longestStreak(
     previous = day;
   }
   return best;
+}
+
+/** Today's completion summary: habits eligible today, how many are done, percent. */
+export function todayProgress(
+  habits: readonly Habit[],
+  today: string,
+): { done: number; total: number; percent: number } {
+  const total = habits.filter((h) => h.createdAt <= today).length;
+  const done = total
+    ? habits.filter((h) => h.createdAt <= today && isDone(h, today)).length
+    : 0;
+  const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+  return { done, total, percent };
+}
+
+export type HabitFilter = {
+  category: string;
+  status: "all" | "done" | "not-done";
+};
+
+/** Filter habits by category and today-status, combined with AND. */
+export function filterHabits(
+  habits: readonly Habit[],
+  filter: HabitFilter,
+  today: string,
+): Habit[] {
+  return habits.filter((habit) => {
+    if (filter.category !== "all" && habit.category !== filter.category) {
+      return false;
+    }
+    const done = isDone(habit, today);
+    if (filter.status === "done" && !done) return false;
+    if (filter.status === "not-done" && done) return false;
+    return true;
+  });
+}
+
+/** Cell status for a single heatmap day. */
+export type HeatmapCellStatus =
+  | "before"
+  | "today-done"
+  | "today-pending"
+  | "done"
+  | "missed";
+
+export function heatmapCellStatus(
+  date: string,
+  done: boolean,
+  createdAt: string,
+  today: string,
+): HeatmapCellStatus {
+  if (createdAt !== "" && date < createdAt) return "before";
+  if (date === today) return done ? "today-done" : "today-pending";
+  return done ? "done" : "missed";
+}
+
+/** Human-readable status text used by both the cell aria-label and the tooltip. */
+export function heatmapCellStatusText(
+  status: HeatmapCellStatus,
+  date: string,
+): string {
+  switch (status) {
+    case "before":
+      return formatShortDate(date) + " — before habit existed";
+    case "today-done":
+      return formatShortDate(date) + " — done today";
+    case "today-pending":
+      return formatShortDate(date) + " — not done yet today";
+    case "done":
+      return formatShortDate(date) + " — done";
+    case "missed":
+      return formatShortDate(date) + " — missed";
+  }
 }

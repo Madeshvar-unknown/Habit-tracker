@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useSyncExternalStore } from "react";
 import { isISODate, todayISO } from "@/lib/dates";
-import { isDone, normalizeDescription } from "@/lib/habits";
-import { loadHabits, saveHabits } from "@/lib/storage";
+import { isDone, normalizeCategory, normalizeDescription } from "@/lib/habits";
+import { STORAGE_KEY, loadHabits, saveHabits } from "@/lib/storage";
 import type { Habit, HabitInput } from "@/lib/types";
 
 type Snapshot = {
@@ -29,6 +28,13 @@ let snapshot: Snapshot = SERVER_SNAPSHOT;
 let loaded = false;
 const listeners = new Set<() => void>();
 
+/** Test-only: reset the store singleton so the next loadOnce() re-reads localStorage. */
+export function __resetForTests(): void {
+  snapshot = SERVER_SNAPSHOT;
+  loaded = false;
+  listeners.clear();
+}
+
 function loadOnce(): void {
   if (loaded) return;
   loaded = true;
@@ -42,10 +48,18 @@ function loadOnce(): void {
 }
 
 function subscribe(listener: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+
   loadOnce();
+  if (listeners.size === 0) {
+    window.addEventListener("storage", handleStorageEvent);
+  }
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
+    if (listeners.size === 0) {
+      window.removeEventListener("storage", handleStorageEvent);
+    }
   };
 }
 
@@ -58,9 +72,9 @@ function getServerSnapshot(): Snapshot {
 }
 
 /**
- * Replaces the visible habits and persists them. Callers other than user
- * mutations (a future cross-tab rehydrate) must not use this: writing there
- * would echo the value straight back into localStorage.
+ * Replaces the visible habits and persists them. Only user mutations and import
+ * may use this: a cross-tab rehydrate must not write back, or it would echo the
+ * storage event straight into localStorage.
  */
 function commit(habits: Habit[]): void {
   const saved = saveHabits(habits);
@@ -68,54 +82,17 @@ function commit(habits: Habit[]): void {
   for (const listener of listeners) listener();
 }
 
-/**
- * Deletes a habit permanently from the store and localStorage.
- */
-function deleteHabit(habitId: string): void {
-  loadOnce();
-  const habit = snapshot.habits.find((entry) => entry.id === habitId);
-  if (!habit) return;
-
-  const updated: Habit[] = snapshot.habits.filter(
-    (entry) => entry.id !== habitId,
-  );
-  commit(updated);
-}
-
-/**
- * Edits an existing habit. Pre-fills the form with the habit's current values,
- * persists the updated habit to localStorage, and re-renders the card.
- */
-function editHabit(habitId: string, input: HabitInput): void {
-  loadOnce();
-  const habit = snapshot.habits.find((entry) => entry.id === habitId);
-  if (!habit) return;
-
-  const updated: Habit = {
-    ...habit,
-    name: input.name.trim(),
-    description: input.description ? normalizeDescription(input.description) : null,
-    color: input.color,
-  };
-  commit(
-    snapshot.habits.map((entry) =>
-      entry.id === habitId ? updated : entry,
-    ),
-  );
-}
-
 // Cross-tab storage event listener for rehydration
 function handleStorageEvent(event: StorageEvent): void {
-  if (event.key !== "habit-tracker.v1") return;
+  if (event.key !== STORAGE_KEY) return;
   if (event.newValue === null) {
     // Another tab cleared the store; reset to empty
-    loadOnce();
     snapshot = { habits: [], hydrated: true, storageWarning: false, corruptionDetected: false };
     for (const listener of listeners) listener();
     return;
   }
   // Another tab updated the store; rehydrate
-  const raw = window.localStorage.getItem("habit-tracker.v1");
+  const raw = window.localStorage.getItem(STORAGE_KEY);
   if (raw) {
     const { habits: loaded, isCorrupted } = loadHabits();
     if (JSON.stringify(snapshot.habits) !== JSON.stringify(loaded)) {
@@ -147,6 +124,7 @@ export function useHabits() {
       id: crypto.randomUUID(),
       name: input.name.trim(),
       description: input.description,
+      category: normalizeCategory(input.category),
       color: input.color,
       createdAt: todayISO(),
       completions: [],
@@ -188,6 +166,7 @@ export function useHabits() {
       ...habit,
       name: input.name.trim(),
       description: input.description ? normalizeDescription(input.description) : null,
+      category: normalizeCategory(input.category),
       color: input.color,
     };
     commit(
@@ -213,12 +192,23 @@ export function useHabits() {
     commit(updated);
   }
 
+  /**
+   * Replaces the whole store with an already-validated list, e.g. an import.
+   * One commit means one write and one re-render, and the same
+   * `storageWarning`/`corruptionDetected` semantics as any other mutation.
+   */
+  function replaceHabits(habits: Habit[]): void {
+    loadOnce();
+    commit(habits);
+  }
+
   return {
     ...state,
     addHabit,
     toggle,
     editHabit,
     deleteHabit,
+    replaceHabits,
     /** True once the clock and localStorage are readable, i.e. after hydration. */
     hydrated: snapshot.hydrated,
     /** True when the browser refused the last write. */

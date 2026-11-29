@@ -3,12 +3,19 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { COLOR_CLASSES, HABIT_COLORS, type HabitColor } from "@/lib/colors";
 import {
+  DEFAULT_CATEGORY,
+  CATEGORY_MAX,
   DESCRIPTION_MAX,
   NAME_MAX,
+  categoryError,
   nameError,
+  normalizeCategory,
   normalizeDescription,
 } from "@/lib/habits";
-import { primaryButton, secondaryButton, textInput } from "@/lib/styles";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import type { Habit, HabitInput } from "@/lib/types";
 
 type Props = {
@@ -20,6 +27,8 @@ type Props = {
   isEdit?: boolean;
   /** The habit being edited, used only when isEdit is true. */
   initialHabit?: Habit;
+  /** Categories already in use, for the datalist suggestions. */
+  categories?: string[];
   /** Called when saving an edited habit; receives the updated habit input. */
   onEdit?: (input: HabitInput) => void;
 };
@@ -38,37 +47,37 @@ export default function HabitFormDialog({
   onCreate,
   onEdit,
 }: Props) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    // No-op: shadcn Dialog handles open/close, focus trapping, and restoration
+    // internally via `open`/`onOpenChange`. Kept for lifecycle parity.
   }, [open]);
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="habit-form-title"
-      aria-describedby="habit-form-desc"
-      onClose={onClose}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) onClose();
-      }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-xl backdrop:bg-zinc-950/40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+    <Dialog
+      open={open}
+      onOpenChange={onClose}
+      modal
     >
       {open && (
-        <HabitForm
-          defaultColor={isEdit && initialHabit ? initialHabit.color : defaultColor}
-          onCancel={onClose}
-          onCreate={onCreate}
-          onEdit={onEdit}
-          isEdit={isEdit}
-          initialHabit={initialHabit}
-        />
+        <DialogContent
+          ref={dialogRef}
+          aria-labelledby="habit-form-title"
+          aria-describedby="habit-form-desc"
+          className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-xl backdrop:bg-zinc-950/40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+        >
+          <HabitForm
+            defaultColor={isEdit && initialHabit ? initialHabit.color : defaultColor}
+            onCancel={onClose}
+            onCreate={onCreate}
+            onEdit={onEdit}
+            isEdit={isEdit}
+            initialHabit={initialHabit}
+          />
+        </DialogContent>
       )}
-    </dialog>
+    </Dialog>
   );
 }
 
@@ -79,33 +88,50 @@ function HabitForm({
   onEdit,
   isEdit,
   initialHabit,
+  categories,
 }: Omit<Props, "open" | "onClose"> & { onCancel: () => void }) {
   const idPrefix = useId();
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+  const [name, setName] = useState(
+    isEdit && initialHabit ? initialHabit.name : "",
+  );
+  const [description, setDescription] = useState(
+    isEdit && initialHabit && initialHabit.description !== null
+      ? initialHabit.description
+      : "",
+  );
+  const [category, setCategory] = useState(
+    isEdit && initialHabit ? initialHabit.category : DEFAULT_CATEGORY,
+  );
   const [color, setColor] = useState<HabitColor>(
     isEdit && initialHabit ? initialHabit.color : defaultColor
   );
   const [nameTouched, setNameTouched] = useState(false);
+  const [categoryTouched, setCategoryTouched] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
 
   const error = nameError(name);
+  const categoryErrorMessage = categoryTouched ? categoryError(category) : null;
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNameTouched(true);
-    if (error !== null) return;
+    setCategoryTouched(true);
+    if (error !== null || categoryErrorMessage !== null) return;
+
+    const normalizedCategory = normalizeCategory(category);
 
     if (isEdit && onEdit) {
       onEdit({
         name: name.trim(),
         description: normalizeDescription(description),
+        category: normalizedCategory,
         color,
       });
     } else {
       onCreate({
         name: name.trim(),
         description: normalizeDescription(description),
+        category: normalizedCategory,
         color,
       });
     }
@@ -114,18 +140,20 @@ function HabitForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5 p-6" noValidate aria-live="polite" aria-atomic="true">
-      <h2 id="habit-form-title" className="text-lg font-semibold">
-        New habit
-      </h2>
-      <p id="habit-form-desc" className="sr-only">
-        Add a new habit with name, description, and color.
-      </p>
+      <div className="flex flex-col gap-2">
+        <DialogTitle id="habit-form-title" className="text-lg font-semibold">
+          {isEdit ? "Edit habit" : "New habit"}
+        </DialogTitle>
+        <DialogDescription id="habit-form-desc" className="sr-only">
+          Add a new habit with name, description, category, and color.
+        </DialogDescription>
+      </div>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`${idPrefix}-name`} className="text-sm font-medium">
           Name
         </label>
-        <input
+        <Input
           id={`${idPrefix}-name`}
           value={name}
           onChange={(event) => setName(event.target.value)}
@@ -136,7 +164,6 @@ function HabitForm({
             nameTouched && error !== null ? `${idPrefix}-name-error` : undefined
           }
           placeholder="Meditate"
-          className={textInput}
         />
         {nameTouched && error !== null && (
           <p
@@ -157,19 +184,51 @@ function HabitForm({
           Description{" "}
           <span className="font-normal text-zinc-500">(optional)</span>
         </label>
-        <input
+        <Input
           id={`${idPrefix}-description`}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           maxLength={DESCRIPTION_MAX}
           aria-describedby={`${idPrefix}-description-hint`}
           placeholder="Ten minutes before breakfast"
-          className={textInput}
         />
         <p id={`${idPrefix}-description-hint`} className="sr-only">
           Up to {DESCRIPTION_MAX} characters.
         </p>
       </div>
+
+      <Field data-invalid={categoryErrorMessage !== null}>
+        <FieldLabel htmlFor={`${idPrefix}-category`}>
+          Category
+          <span className="font-normal text-zinc-500">(optional)</span>
+        </FieldLabel>
+        <Input
+          id={`${idPrefix}-category`}
+          value={category}
+          onChange={(event) => setCategory(event.target.value)}
+          onBlur={() => setCategoryTouched(true)}
+          maxLength={CATEGORY_MAX}
+          list={`${idPrefix}-category-list`}
+          aria-invalid={categoryErrorMessage !== null}
+          aria-describedby={
+            categoryErrorMessage !== null
+              ? `${idPrefix}-category-error`
+              : `${idPrefix}-category-hint`
+          }
+          placeholder="General"
+        />
+        <datalist id={`${idPrefix}-category-list`}>
+          {categories?.map((cat) => (
+            <option key={cat} value={cat} />
+          ))}
+        </datalist>
+        {categoryErrorMessage !== null && (
+          <FieldError>{categoryErrorMessage}</FieldError>
+        )}
+        <p id={`${idPrefix}-category-hint`} className="sr-only">
+          Optional. Defaults to General. Up to {CATEGORY_MAX} characters.
+        </p>
+      </Field>
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 text-sm font-medium">Colour</legend>
@@ -177,9 +236,11 @@ function HabitForm({
           {HABIT_COLORS.map((option) => {
             const selected = option === color;
             return (
-              <button
+              <Button
                 key={option}
                 type="button"
+                variant="outline"
+                size="xs"
                 aria-pressed={selected}
                 aria-label={COLOR_CLASSES[option].label}
                 onClick={() => setColor(option)}
@@ -197,12 +258,21 @@ function HabitForm({
       </fieldset>
 
       <div className="mt-1 flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className={secondaryButton} aria-label="Cancel habit form">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+          aria-label="Cancel habit form"
+        >
           Cancel
-        </button>
-        <button type="submit" disabled={error !== null} className={primaryButton} aria-label={submitSuccess || "Save habit"}>
+        </Button>
+        <Button
+          type="submit"
+          disabled={error !== null}
+          aria-label={submitSuccess || "Save habit"}
+        >
           Save habit
-        </button>
+        </Button>
       </div>
     </form>
   );

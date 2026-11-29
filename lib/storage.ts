@@ -1,5 +1,12 @@
 import { isISODate } from "@/lib/dates";
-import { isHabitColor, nameError, normalizeDescription } from "@/lib/habits";
+import {
+  DEFAULT_CATEGORY,
+  categoryError,
+  isHabitColor,
+  nameError,
+  normalizeCategory,
+  normalizeDescription,
+} from "@/lib/habits";
 import type { Habit, StoredEnvelope } from "@/lib/types";
 
 export const STORAGE_KEY = "habit-tracker.v1";
@@ -11,10 +18,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * Turns one untrusted stored value into a `Habit`, or `null` when the record is
- * too damaged to use. Fields the app can rebuild (completions) are salvaged
- * instead of rejecting the whole habit.
+ * too damaged to use. Version 1 records default to `General`; version 2 records
+ * must carry a valid category. Fields the app can rebuild (completions) are
+ * salvaged instead of rejecting the whole habit.
  */
-function parseHabit(value: unknown): Habit | null {
+function parseHabit(value: unknown, version: 1 | 2): Habit | null {
   if (!isRecord(value)) return null;
 
   const { id, name, color, createdAt } = value;
@@ -22,6 +30,14 @@ function parseHabit(value: unknown): Habit | null {
   if (typeof name !== "string" || nameError(name) !== null) return null;
   if (!isHabitColor(color)) return null;
   if (typeof createdAt !== "string" || !isISODate(createdAt)) return null;
+
+  const category =
+    version === 1
+      ? DEFAULT_CATEGORY
+      : typeof value.category === "string"
+        ? normalizeCategory(value.category)
+        : null;
+  if (category === null || categoryError(category) !== null) return null;
 
   const description =
     typeof value.description === "string"
@@ -39,40 +55,70 @@ function parseHabit(value: unknown): Habit | null {
     ),
   ).sort();
 
-  return { id, name: name.trim(), description, color, createdAt, completions };
+  return {
+    id,
+    name: name.trim(),
+    description,
+    category,
+    color,
+    createdAt,
+    completions,
+  };
 }
 
+export type ParsedEnvelope = {
+  habits: Habit[];
+  skipped: number;
+  unreadable: boolean;
+};
+
 /**
- * Parses the storage envelope. Returns an empty array when the envelope is
- * unreadable (JSON parse failure) or the version is not 1.
- * Valid habits are salvaged even when some records are damaged.
+ * Parses a stored or imported envelope without touching the DOM. Version 1
+ * habits are migrated by defaulting their category to `General`; versions
+ * other than 1 and 2 are unreadable.
  */
-function parseEnvelope(raw: string): Habit[] {
+export function parseEnvelope(raw: string): ParsedEnvelope {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    // JSON parse failed → fully corrupted
-    return [];
+    return { habits: [], skipped: 0, unreadable: true };
   }
 
-  if (!isRecord(parsed) || (parsed as any).version !== 1) {
-    // version > 1 or missing/invalid → treat as unreadable
-    return [];
+  if (!isRecord(parsed)) {
+    return { habits: [], skipped: 0, unreadable: true };
+  }
+
+  const version = parsed.version;
+  if (version !== 1 && version !== 2) {
+    return { habits: [], skipped: 0, unreadable: true };
   }
 
   const { habits } = parsed;
-  if (!Array.isArray(habits)) return [];
+  if (!Array.isArray(habits)) {
+    return { habits: [], skipped: 0, unreadable: true };
+  }
 
   const seenIds = new Set<string>();
   const result: Habit[] = [];
+  let skipped = 0;
+
   for (const value of habits) {
-    const habit = parseHabit(value);
-    if (habit === null || seenIds.has(habit.id)) continue;
+    const habit = parseHabit(value, version);
+    if (habit === null || seenIds.has(habit.id)) {
+      skipped += 1;
+      continue;
+    }
     seenIds.add(habit.id);
     result.push(habit);
   }
-  return result;
+
+  return { habits: result, skipped, unreadable: false };
+}
+
+/** Serializes habits into the current versioned envelope. */
+export function serializeEnvelope(habits: Habit[]): StoredEnvelope {
+  return { version: 2, habits };
 }
 
 /**
@@ -81,8 +127,7 @@ function parseEnvelope(raw: string): Habit[] {
  * Additionally, if the store is corrupted, the raw value is backed up and
  * an `isCorrupted` flag is returned so the caller can set `corruptionDetected`.
  */
-export function loadHabits(
-): { habits: Habit[]; isCorrupted: boolean } {
+export function loadHabits(): { habits: Habit[]; isCorrupted: boolean } {
   if (typeof window === "undefined") return { habits: [], isCorrupted: false };
 
   let raw: string | null;
@@ -94,38 +139,13 @@ export function loadHabits(
 
   if (raw === null) return { habits: [], isCorrupted: false };
 
-  // Try to parse; if it fails or version mismatch, treat as corrupted
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    // JSON parse failed → corrupted store
+  const { habits, unreadable } = parseEnvelope(raw);
+  if (unreadable) {
     backupCorruptRaw(raw);
     return { habits: [], isCorrupted: true };
   }
 
-  // Version check
-  if (!isRecord(parsed) || (parsed as any).version !== 1) {
-    backupCorruptRaw(raw);
-    return { habits: [], isCorrupted: true };
-  }
-
-  // Valid envelope, parse habits
-  const { habits: envelopeHabits } = parsed as StoredEnvelope;
-  if (!Array.isArray(envelopeHabits)) {
-    backupCorruptRaw(raw);
-    return { habits: [], isCorrupted: true };
-  }
-
-  const seenIds = new Set<string>();
-  const result: Habit[] = [];
-  for (const value of envelopeHabits) {
-    const habit = parseHabit(value);
-    if (habit === null || seenIds.has(habit.id)) continue;
-    seenIds.add(habit.id);
-    result.push(habit);
-  }
-  return { habits: result, isCorrupted: false };
+  return { habits, isCorrupted: false };
 }
 
 /** Back up the raw store value with a timestamp, for later inspection. */
@@ -161,9 +181,11 @@ export function markCorruptionDismissed(): void {
 
 /** Returns `false` when the browser refused the write (quota, private mode). */
 export function saveHabits(habits: Habit[]): boolean {
-  const envelope: StoredEnvelope = { version: 1, habits };
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(envelope));
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(serializeEnvelope(habits)),
+    );
     return true;
   } catch {
     return false;

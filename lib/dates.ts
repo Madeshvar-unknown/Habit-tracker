@@ -11,6 +11,10 @@ const SHORT_FORMAT: Intl.DateTimeFormatOptions = {
   day: "numeric",
 };
 
+const WEEKDAY_INITIAL_FORMAT: Intl.DateTimeFormatOptions = {
+  weekday: "narrow",
+};
+
 /** Midday local time for a calendar day: noon cannot be moved by a DST shift. */
 function atNoon(iso: string, dayOffset = 0): Date {
   const [year, month, day] = iso.split("-").map(Number);
@@ -48,6 +52,11 @@ export function formatLongDate(iso: string): string {
 /** "Nov 24" for labels and accessible names. */
 export function formatShortDate(iso: string): string {
   return atNoon(iso).toLocaleDateString(undefined, SHORT_FORMAT);
+}
+
+/** Narrow weekday ("M") for a heatmap column header. */
+export function formatWeekdayInitial(iso: string): string {
+  return atNoon(iso).toLocaleDateString(undefined, WEEKDAY_INITIAL_FORMAT);
 }
 
 /** True for a real calendar day in `YYYY-MM-DD` form (rejects Feb 30). */

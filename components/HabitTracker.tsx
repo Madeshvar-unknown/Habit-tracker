@@ -4,9 +4,12 @@ import { useState } from "react";
 import HabitCard from "@/components/HabitCard";
 import HabitFormDialog from "@/components/HabitFormDialog";
 import { formatLongDate, todayISO } from "@/lib/dates";
-import { isDone, completionRate, nextColor } from "@/lib/habits";
-import { primaryButton } from "@/lib/styles";
-import { useHabits, isCorruptionDismissed, markCorruptionDismissed, Habit } from "@/lib/useHabits";
+import { nextColor, categoriesOf, filterHabits } from "@/lib/habits";
+import { useHabits, isCorruptionDismissed, markCorruptionDismissed } from "@/lib/useHabits";
+import { Button } from "@/components/ui/button";
+import { TodayProgress } from "@/components/TodayProgress";
+import { BackupControls } from "@/components/BackupControls";
+import { HabitFilterBar } from "@/components/HabitFilterBar";
 
 export default function HabitTracker() {
   const {
@@ -35,14 +38,15 @@ export default function HabitTracker() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editedHabitId, setEditedHabitId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<{ category: string; status: "all" | "done" | "not-done" }>({
+    category: "all",
+    status: "all",
+  });
 
-  // One clock read for the whole page: the header, the summary, and every
-  // card's toggle address the same day. Reading it during prerender is blocked
-  // by Next and would be wrong for a returning visitor, so it waits for
-  // hydration.
+  // One clock read for the whole page
   const today = hydrated ? todayISO() : null;
-  const doneToday =
-    today === null ? 0 : habits.filter((habit) => isDone(habit, today)).length;
+
+  const visible = today === null ? [] : filterHabits(habits, filter, today);
 
   return (
     <>
@@ -59,32 +63,28 @@ export default function HabitTracker() {
             needs attention.
           </p>
           <div className="mt-3 flex gap-2">
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 markCorruptionDismissed();
-                // Reload habits after dismissing
-                const { habits: reloaded } = loadHabitsFromStorage();
-                // The useHabits store will re-subscribe and pick up the new habits
                 setFormOpen(false);
               }}
-              className={`${primaryButton} px-4 py-2 text-sm mr-2`}
+              variant="outline"
+              size="sm"
             >
               Dismiss
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               onClick={() => {
                 // Navigate to view the backup (or just clear localStorage)
                 window.localStorage.removeItem("habit-tracker.v1");
                 markCorruptionDismissed();
-                const { habits: reloaded } = loadHabitsFromStorage();
                 setFormOpen(false);
               }}
-              className={`${primaryButton} px-4 py-2 text-sm`}
+              variant="destructive"
+              size="sm"
             >
               Clear & Start Fresh
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -105,26 +105,31 @@ export default function HabitTracker() {
             )}
           </p>
         </div>
-        <button
+        <Button
           type="button"
           onClick={() => setFormOpen(true)}
-          className={`${primaryButton} w-full sm:w-auto`}
+          className="w-full sm:w-auto"
         >
           New habit
-        </button>
+        </Button>
+        <BackupControls
+          habits={habits}
+          hydrated={hydrated}
+          today={today}
+        />
       </header>
 
-      {today !== null && habits.length > 0 && (
-        <p className="mb-6 text-sm font-medium text-zinc-700 dark:text-zinc-300">
-          {doneToday} of {habits.length} done today
-        </p>
-      )}
+      {today !== null && (
+        <>
+          <TodayProgress habits={habits} today={today} />
 
-      {/* Completion rate summary below the grid */}
-      {today !== null && habits.length > 0 && (
-        <p className="mb-6 text-sm font-medium text-zinc-600 dark:text-zinc-400">
-          {habits.map((h) => completionRate(h.completions, h.createdAt, today) ?? "—").join(" • ")}
-        </p>
+          <HabitFilterBar
+            habits={habits}
+            today={today}
+            filter={filter}
+            onFilterChange={setFilter}
+          />
+        </>
       )}
 
       {storageWarning && (
@@ -140,23 +145,40 @@ export default function HabitTracker() {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {today === null ? (
           <ListSkeleton />
-        ) : habits.length === 0 ? (
-          <EmptyState onAdd={() => setFormOpen(true)} />
+        ) : visible.length === 0 ? (
+          habits.length === 0 ? (
+            <EmptyState onAdd={() => setFormOpen(true)} />
+          ) : (
+            <section className="rounded-2xl border border-dashed border-zinc-300 bg-white/60 px-6 py-16 text-center md:col-span-2 xl:col-span-3 dark:border-zinc-700 dark:bg-zinc-900/40">
+              <h2 className="text-lg font-medium">No habits match these filters</h2>
+              <p className="mx-auto mt-2 max-w-sm text-sm text-zinc-500 dark:text-zinc-400">
+                Adjust the category or status filter to see your habits.
+              </p>
+              <Button
+                onClick={() => setFilter({ category: "all", status: "all" })}
+                className="mt-6"
+              >
+                Clear filters
+              </Button>
+            </section>
+          )
         ) : (
-          habits.map((habit) => (
+          visible.map((habit) => (
             <HabitCard
               key={habit.id}
               habit={habit}
               today={today}
               onToggleToday={() => toggle(habit.id, today)}
               onEdit={() => {
-              setEditedHabitId(habit.id);
-              setFormOpen(true);
-            }}
+                setEditedHabitId(habit.id);
+                setFormOpen(true);
+              }}
               onDelete={() => {
-                if (window.confirm(
-                  `Delete "${habit.name}"? Its check-in history will be permanently removed. This can't be undone.`,
-                )) {
+                if (
+                  window.confirm(
+                    `Delete "${habit.name}"? Its check-in history will be permanently removed. This can't be undone.`,
+                  )
+                ) {
                   deleteHabit(habit.id);
                 }
               }}
@@ -187,33 +209,10 @@ export default function HabitTracker() {
           setEditedHabitId(null);
           setFormOpen(false);
         }}
+        categories={categoriesOf(habits)}
       />
     </>
   );
-}
-
-/** Helper: reload habits from localStorage (for corruption recovery) */
-function loadHabitsFromStorage() {
-  const stored = typeof window !== "undefined" ? window.localStorage.getItem("habit-tracker.v1") : null;
-  if (!stored) return { habits: [] as Habit[], hydrated: true };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(stored);
-  } catch {
-    return { habits: [] as Habit[], hydrated: true };
-  }
-  const envelope = parsed as { habits?: Habit[] } | undefined;
-  if (!envelope?.habits || !Array.isArray(envelope.habits)) return { habits: [] as Habit[], hydrated: true };
-  const habits: Habit[] = [];
-  for (const value of envelope.habits) {
-    const { id, name, color, createdAt } = value;
-    if (typeof id !== "string" || id.length === 0) continue;
-    if (typeof name !== "string") continue;
-    if (!["sky", "emerald", "amber", "rose", "violet", "teal", "orange", "fuchsia"].includes(color)) continue;
-    if (typeof createdAt !== "string") continue;
-    habits.push({ id, name: name.trim(), description: null, color, createdAt, completions: [] });
-  }
-  return { habits, hydrated: true };
 }
 
 function EmptyState({ onAdd }: { onAdd: () => void }) {
@@ -224,13 +223,12 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         Habits you add will show up here with their streak and the last 30 days
         of progress.
       </p>
-      <button
-        type="button"
+      <Button
         onClick={onAdd}
-        className={`${primaryButton} mt-6`}
+        className="mt-6"
       >
         Add your first habit
-      </button>
+      </Button>
     </section>
   );
 }
