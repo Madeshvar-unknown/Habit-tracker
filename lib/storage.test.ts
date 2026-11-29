@@ -69,6 +69,43 @@ describe("parseEnvelope", () => {
     });
   });
 
+  it("loads a version 2 habit without a schedule", () => {
+    const raw = envelope(2, [
+      {
+        id: "habit-1",
+        name: "Read",
+        description: null,
+        category: "Health",
+        color: "sky",
+        createdAt: "2026-01-01",
+        completions: [],
+      },
+    ]);
+
+    expect(parseEnvelope(raw).habits[0].schedule).toBeNull();
+  });
+
+  it("keeps the schedule of a version 3 habit", () => {
+    const raw = envelope(3, [
+      { ...HABIT, schedule: { time: "07:30", days: [1, 3] } },
+    ]);
+
+    expect(parseEnvelope(raw).habits[0].schedule).toEqual({
+      time: "07:30",
+      days: [1, 3],
+    });
+  });
+
+  it("drops a malformed schedule but keeps the habit", () => {
+    const raw = envelope(3, [
+      { ...HABIT, schedule: { time: "half past seven", days: [1] } },
+    ]);
+
+    const result = parseEnvelope(raw);
+    expect(result.habits[0].schedule).toBeNull();
+    expect(result.skipped).toBe(0);
+  });
+
   it.each([
     ["invalid JSON", "not json"],
     ["a non-object", JSON.stringify(null)],
