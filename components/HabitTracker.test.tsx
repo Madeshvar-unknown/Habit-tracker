@@ -17,6 +17,7 @@ const habit = (overrides: Partial<Habit> = {}): Habit => ({
   color: overrides.color ?? "sky",
   createdAt: overrides.createdAt ?? YESTERDAY,
   completions: overrides.completions ?? [],
+  schedule: overrides.schedule ?? null,
 });
 
 const v2Envelope = (habits: Habit[]): string =>
@@ -88,7 +89,7 @@ describe("HabitTracker integration (V2-10)", () => {
       const stored = JSON.parse(
         window.localStorage.getItem(STORAGE_KEY) as string,
       );
-      expect(stored.version).toBe(2);
+      expect(stored.version).toBe(3);
       expect(stored.habits.map((h: Habit) => h.id)).toEqual([
         "habit-habit-2",
       ]);

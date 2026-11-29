@@ -4,7 +4,7 @@ import type { Habit } from "@/lib/types";
 const MAX_BACKUP_CHARS = 1_000_000;
 
 /**
- * Pretty-printed (2 spaces) JSON of the v2 envelope — the same v2 shape as
+ * Pretty-printed (2 spaces) JSON of the current envelope — the same shape as
  * storage, so an exported backup can be dropped straight back into localStorage
  * under `habit-tracker.v1`.
  */

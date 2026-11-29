@@ -17,6 +17,7 @@ const HABIT: Habit = {
   color: "sky",
   createdAt: "2026-01-01",
   completions: ["2026-01-02"],
+  schedule: null,
 };
 
 function envelope(version: number, habits: unknown[]): string {
@@ -50,6 +51,7 @@ describe("parseEnvelope", () => {
           color: "sky",
           createdAt: "2026-01-01",
           completions: ["2026-01-02"],
+          schedule: null,
         },
       ],
       skipped: 0,
@@ -57,7 +59,7 @@ describe("parseEnvelope", () => {
     });
   });
 
-  it("round-trips a version 2 envelope", () => {
+  it("round-trips a version 3 envelope", () => {
     const raw = JSON.stringify(serializeEnvelope([HABIT]));
 
     expect(parseEnvelope(raw)).toEqual({
@@ -71,7 +73,7 @@ describe("parseEnvelope", () => {
     ["invalid JSON", "not json"],
     ["a non-object", JSON.stringify(null)],
     ["a missing version", JSON.stringify({ habits: [] })],
-    ["an unknown version", envelope(3, [])],
+    ["an unknown version", envelope(4, [])],
     ["a non-array habits field", JSON.stringify({ version: 2, habits: {} })],
   ])("rejects %s", (_label, raw) => {
     expect(parseEnvelope(raw)).toEqual({
@@ -184,11 +186,11 @@ describe("loadHabits", () => {
 });
 
 describe("saveHabits", () => {
-  it("writes the current version 2 envelope to the existing storage key", () => {
+  it("writes the current version 3 envelope to the existing storage key", () => {
     expect(saveHabits([HABIT])).toBe(true);
 
     const raw = window.localStorage.getItem(STORAGE_KEY);
     expect(raw).not.toBeNull();
-    expect(JSON.parse(raw as string)).toEqual({ version: 2, habits: [HABIT] });
+    expect(JSON.parse(raw as string)).toEqual({ version: 3, habits: [HABIT] });
   });
 });

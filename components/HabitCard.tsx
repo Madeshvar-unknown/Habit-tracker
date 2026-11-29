@@ -1,6 +1,10 @@
+"use client";
+
 import { COLOR_CLASSES } from "@/lib/colors";
 import { formatShortDate } from "@/lib/dates";
 import { currentStreak, longestStreak, completionRate } from "@/lib/habits";
+import { formatScheduleDays, formatTime, parseClockTime } from "@/lib/schedule";
+import { useSettings } from "@/lib/settings";
 import Heatmap from "@/components/Heatmap";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +19,7 @@ import {
 import {
   Check,
   CheckCircle2,
+  Clock,
   Flame,
   Trophy,
   Target,
@@ -36,6 +41,14 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
   const current = currentStreak(habit.completions, habit.createdAt, today);
   const longest = longestStreak(habit.completions, habit.createdAt);
   const rate = completionRate(habit.completions, habit.createdAt, today);
+  const { settings } = useSettings();
+
+  const scheduledMinutes =
+    habit.schedule === null ? null : parseClockTime(habit.schedule.time);
+  const scheduledTime =
+    habit.schedule === null || scheduledMinutes === null
+      ? null
+      : formatTime(scheduledMinutes, settings.timeFormat);
 
   // Aria label for the toggle button. It contains the visible "Done" label so
   // the accessible name still contains the text shown on screen (WCAG 2.5.3).
@@ -100,6 +113,15 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
               <CardDescription id={descId} className="mt-1.5 line-clamp-1 text-sm text-zinc-500 dark:text-zinc-400">
                 {habit.description}
               </CardDescription>
+            )}
+            {scheduledTime !== null && habit.schedule !== null && (
+              <p className="mt-1.5 flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
+                <Clock aria-hidden="true" className="h-3 w-3 shrink-0" />
+                {scheduledTime}
+                {habit.schedule.days.length > 0 && (
+                  <> · {formatScheduleDays(habit.schedule)}</>
+                )}
+              </p>
             )}
             <p id={streakId} className="mt-2 flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
               {current > 0 && (

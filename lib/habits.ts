@@ -1,6 +1,7 @@
 import { HABIT_COLORS, type HabitColor } from "@/lib/colors";
 import { addDays, formatShortDate } from "@/lib/dates";
-import type { Habit, HabitInput } from "@/lib/types";
+import { formatClockTime, normalizedDays, parseClockTime } from "@/lib/schedule";
+import type { Habit, HabitInput, HabitSchedule } from "@/lib/types";
 
 export const NAME_MAX = 60;
 export const DESCRIPTION_MAX = 200;
@@ -46,16 +47,36 @@ export function normalizeDescription(raw: string | null): string | null {
   return trimmed ? trimmed : null;
 }
 
+/**
+ * Normalizes a schedule: the time becomes the canonical `HH:mm` form and the
+ * weekdays are sorted and deduplicated. A schedule without a valid time is
+ * dropped, which leaves the habit unscheduled.
+ */
+export function normalizeSchedule(
+  schedule: HabitSchedule | null | undefined,
+): HabitSchedule | null {
+  if (!schedule) return null;
+
+  const minutes = parseClockTime(schedule.time);
+  if (minutes === null) return null;
+
+  return {
+    time: formatClockTime(minutes),
+    days: normalizedDays(schedule.days),
+  };
+}
+
 /** Normalizes a `HabitInput` into the shape a stored habit record keeps:
  *  trimmed name, description collapsed to `null` when blank, category
- *  defaulted to `General`, color passed through. Used by create and edit so
- *  both write the same normalized shape. */
+ *  defaulted to `General`, color passed through, and a normalized schedule.
+ *  Used by create and edit so both write the same normalized shape. */
 export function normalizeHabitInput(input: HabitInput): HabitInput {
   return {
     name: input.name.trim(),
     description: normalizeDescription(input.description),
     category: normalizeCategory(input.category),
     color: input.color,
+    schedule: normalizeSchedule(input.schedule),
   };
 }
 

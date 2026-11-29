@@ -12,7 +12,9 @@ import YearCalendar from "@/components/YearCalendar";
 import { BackupControls } from "@/components/BackupControls";
 import { HabitFilterBar } from "@/components/HabitFilterBar";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
-import { Plus } from "lucide-react";
+import { SettingsDialog } from "@/components/SettingsDialog";
+import { ScheduledReminders } from "@/components/ScheduledReminders";
+import { Plus, Settings } from "lucide-react";
 
 export default function HabitTracker() {
   const {
@@ -40,6 +42,7 @@ export default function HabitTracker() {
   }
 
   const [formOpen, setFormOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [editedHabitId, setEditedHabitId] = useState<string | null>(null);
   const [filter, setFilter] = useState<HabitFilter>({
     category: "all",
@@ -112,6 +115,15 @@ export default function HabitTracker() {
           <ThemeSwitcher />
           <Button
             type="button"
+            onClick={() => setSettingsOpen(true)}
+            variant="outline"
+            size="icon"
+            aria-label="Settings"
+          >
+            <Settings aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
             onClick={() => setFormOpen(true)}
             variant="outline"
             className="w-full sm:w-auto"
@@ -145,6 +157,8 @@ export default function HabitTracker() {
           />
         </>
       )}
+
+      <ScheduledReminders habits={habits} />
 
       {storageWarning && (
         <p
@@ -224,6 +238,12 @@ export default function HabitTracker() {
           setFormOpen(false);
         }}
         categories={categoriesOf(habits)}
+        habits={habits}
+      />
+
+      <SettingsDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
       />
     </>
   );

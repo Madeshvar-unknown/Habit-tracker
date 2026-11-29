@@ -15,8 +15,11 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { ScheduleFields } from "@/components/ScheduleFields";
+import { useSettings } from "@/lib/settings";
+import { formatTime } from "@/lib/schedule";
 import { cn } from "cn";
-import type { Habit, HabitInput } from "@/lib/types";
+import type { Habit, HabitInput, HabitSchedule } from "@/lib/types";
 
 type Props = {
   open: boolean;
@@ -29,6 +32,8 @@ type Props = {
   initialHabit?: Habit;
   /** Categories already in use, for the datalist suggestions. */
   categories?: string[];
+  /** Every habit, so the schedule can warn about clashing times. */
+  habits?: readonly Habit[];
   /** Called when saving an edited habit; receives the updated habit input. */
   onEdit?: (input: HabitInput) => void;
 };
@@ -46,6 +51,7 @@ export default function HabitFormDialog({
   onClose,
   onCreate,
   onEdit,
+  habits,
 }: Props) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -74,6 +80,7 @@ export default function HabitFormDialog({
             onEdit={onEdit}
             isEdit={isEdit}
             initialHabit={initialHabit}
+            habits={habits ?? []}
           />
         </DialogContent>
       )}
@@ -89,8 +96,10 @@ function HabitForm({
   isEdit,
   initialHabit,
   categories,
+  habits,
 }: Omit<Props, "open" | "onClose"> & { onCancel: () => void }) {
   const idPrefix = useId();
+  const { settings } = useSettings();
   const [name, setName] = useState(
     isEdit && initialHabit ? initialHabit.name : "",
   );
@@ -105,6 +114,11 @@ function HabitForm({
   const [color, setColor] = useState<HabitColor>(
     isEdit && initialHabit ? initialHabit.color : defaultColor
   );
+  const [schedule, setSchedule] = useState<HabitSchedule | null>(
+    isEdit && initialHabit ? initialHabit.schedule : null,
+  );
+  const [timeValid, setTimeValid] = useState(true);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [nameTouched, setNameTouched] = useState(false);
   const [categoryTouched, setCategoryTouched] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
@@ -118,7 +132,26 @@ function HabitForm({
     setCategoryTouched(true);
     if (error !== null || categoryErrorMessage !== null) return;
 
-    const input = normalizeHabitInput({ name, description, category, color });
+    // A habit may only be saved with a time it can actually read.
+    if (schedule !== null && !timeValid) {
+      // The time field already explains what is wrong with what was typed.
+      return;
+    }
+    if (schedule !== null && schedule.time === "") {
+      setScheduleError(
+        `Enter a start time, like ${formatTime(7 * 60 + 30, settings.timeFormat)}.`,
+      );
+      return;
+    }
+    setScheduleError(null);
+
+    const input = normalizeHabitInput({
+      name,
+      description,
+      category,
+      color,
+      schedule,
+    });
 
     if (isEdit && onEdit) {
       onEdit(input);
@@ -249,6 +282,21 @@ function HabitForm({
           })}
         </div>
       </fieldset>
+
+      <ScheduleFields
+        idPrefix={idPrefix}
+        habits={habits ?? []}
+        habitId={initialHabit?.id}
+        schedule={schedule}
+        onScheduleChange={setSchedule}
+        onTimeValidityChange={setTimeValid}
+      />
+
+      {scheduleError !== null && (
+        <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">
+          {scheduleError}
+        </p>
+      )}
 
       <div className="mt-1 flex justify-end gap-2">
         <Button

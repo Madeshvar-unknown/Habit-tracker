@@ -15,15 +15,16 @@ const HABIT: Habit = {
   color: "sky",
   createdAt: "2026-01-01",
   completions: ["2026-01-02"],
+  schedule: null,
 };
 
 describe("serializeBackup", () => {
-  it("produces a valid v2 envelope pretty-printed with 2 spaces", () => {
+  it("produces a valid v3 envelope pretty-printed with 2 spaces", () => {
     const raw = serializeBackup([HABIT]);
-    expect(raw).toContain('"version": 2');
+    expect(raw).toContain('"version": 3');
     expect(raw).toContain('"habits"');
     expect(JSON.parse(raw)).toEqual({
-      version: 2,
+      version: 3,
       habits: [HABIT],
     });
     // Pretty-printed: keys are on their own lines after `{`.
@@ -32,7 +33,7 @@ describe("serializeBackup", () => {
 
   it("produces a valid empty envelope with zero habits", () => {
     const raw = serializeBackup([]);
-    expect(JSON.parse(raw)).toEqual({ version: 2, habits: [] });
+    expect(JSON.parse(raw)).toEqual({ version: 3, habits: [] });
   });
 });
 
@@ -43,7 +44,7 @@ describe("backupFileName", () => {
 });
 
 describe("parseBackup", () => {
-  it("round-trips a valid v2 backup", () => {
+  it("round-trips a valid v3 backup", () => {
     const raw = serializeBackup([HABIT]);
     const result = parseBackup(raw);
     expect(result.error).toBeNull();
@@ -60,7 +61,7 @@ describe("parseBackup", () => {
   });
 
   it("rejects non-backup JSON with an error", () => {
-    const result = parseBackup(JSON.stringify({ version: 3, habits: [] }));
+    const result = parseBackup(JSON.stringify({ version: 4, habits: [] }));
     expect(result.error).not.toBeNull();
     expect(result.habits).toEqual([]);
   });

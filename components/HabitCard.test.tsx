@@ -15,6 +15,7 @@ function habit(overrides: Partial<Habit> = {}): Habit {
     color: "sky",
     createdAt: addDays(TODAY, -10),
     completions: [],
+    schedule: null,
     ...overrides,
   };
 }

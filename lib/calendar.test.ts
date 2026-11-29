@@ -20,6 +20,7 @@ function habit(overrides: Partial<Habit> = {}): Habit {
     color: "sky",
     createdAt: "2026-01-01",
     completions: [],
+    schedule: null,
     ...overrides,
   };
 }

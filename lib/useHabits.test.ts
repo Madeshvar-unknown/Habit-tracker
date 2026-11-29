@@ -11,6 +11,7 @@ const HABIT: Habit = {
   color: "sky",
   createdAt: "2026-01-01",
   completions: [],
+  schedule: null,
 };
 
 function writeStore(habits: unknown[]): string {
@@ -113,7 +114,7 @@ describe("useHabits replaceHabits", () => {
 
     expect(result.current.habits).toEqual([imported]);
     expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) as string)).toEqual(
-      { version: 2, habits: [imported] },
+      { version: 3, habits: [imported] },
     );
   });
 });

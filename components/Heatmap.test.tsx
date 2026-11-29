@@ -15,6 +15,7 @@ const habit: Habit = {
   color: "sky",
   createdAt: addDays(TODAY, -29),
   completions: [addDays(TODAY, -1), TODAY],
+  schedule: null,
 };
 
 function renderHeatmap() {

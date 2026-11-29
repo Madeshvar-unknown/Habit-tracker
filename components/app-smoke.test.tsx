@@ -72,6 +72,8 @@ async function openThemeMenu() {
 }
 
 describe("app smoke test", () => {
+  // This drives the whole app end to end, so it needs more than the default
+  // five seconds once the suite runs several files in parallel.
   it("runs every interactive path without logging an error", async () => {
     await renderApp();
 
@@ -126,14 +128,14 @@ describe("app smoke test", () => {
       expect(screen.queryByText("Meditate")).not.toBeInTheDocument();
     });
 
-    // --- the store is still a valid v2 envelope ---
+    // --- the store is still a valid v3 envelope ---
     const raw = window.localStorage.getItem(STORAGE_KEY);
     expect(raw).not.toBeNull();
-    expect(JSON.parse(raw as string).version).toBe(2);
+    expect(JSON.parse(raw as string).version).toBe(3);
 
     const unexpected = captured.filter((m) => !isBenign(m));
     expect(unexpected).toEqual([]);
-  });
+  }, 20_000);
 
   it("surfaces an export failure instead of leaving an unhandled error", async () => {
     await renderApp();

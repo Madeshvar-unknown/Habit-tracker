@@ -7,7 +7,8 @@ import {
   normalizeCategory,
   normalizeDescription,
 } from "@/lib/habits";
-import type { Habit, StoredEnvelope } from "@/lib/types";
+import { formatClockTime, normalizedDays, parseClockTime } from "@/lib/schedule";
+import type { Habit, HabitSchedule, StoredEnvelope } from "@/lib/types";
 
 export const STORAGE_KEY = "habit-tracker.v1";
 export const CORRUPT_STORAGE_KEY = "habit-tracker.v1.corrupt";
@@ -17,12 +18,36 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * Reads a schedule out of an untrusted value. A malformed schedule is
+ * dropped rather than rejected: the habit itself is still worth keeping.
+ */
+function parseSchedule(value: unknown): HabitSchedule | null {
+  if (!isRecord(value)) return null;
+
+  const { time, days } = value;
+  if (typeof time !== "string") return null;
+
+  const minutes = parseClockTime(time);
+  if (minutes === null) return null;
+
+  const repeated = Array.isArray(days)
+    ? days.filter(
+        (day): day is number =>
+          typeof day === "number" && Number.isInteger(day) && day >= 0 && day <= 6,
+      )
+    : [];
+
+  return { time: formatClockTime(minutes), days: normalizedDays(repeated) };
+}
+
+/**
  * Turns one untrusted stored value into a `Habit`, or `null` when the record is
  * too damaged to use. Version 1 records default to `General`; version 2 records
- * must carry a valid category. Fields the app can rebuild (completions) are
- * salvaged instead of rejecting the whole habit.
+ * must carry a valid category. A malformed schedule is dropped, leaving the
+ * habit unscheduled. Fields the app can rebuild (completions) are salvaged
+ * instead of rejecting the whole habit.
  */
-function parseHabit(value: unknown, version: 1 | 2): Habit | null {
+function parseHabit(value: unknown, version: 1 | 2 | 3): Habit | null {
   if (!isRecord(value)) return null;
 
   const { id, name, color, createdAt } = value;
@@ -63,6 +88,7 @@ function parseHabit(value: unknown, version: 1 | 2): Habit | null {
     color,
     createdAt,
     completions,
+    schedule: parseSchedule(value.schedule),
   };
 }
 
@@ -75,7 +101,7 @@ export type ParsedEnvelope = {
 /**
  * Parses a stored or imported envelope without touching the DOM. Version 1
  * habits are migrated by defaulting their category to `General`; versions
- * other than 1 and 2 are unreadable.
+ * other than 1, 2 or 3 are unreadable.
  */
 export function parseEnvelope(raw: string): ParsedEnvelope {
   let parsed: unknown;
@@ -90,7 +116,7 @@ export function parseEnvelope(raw: string): ParsedEnvelope {
   }
 
   const version = parsed.version;
-  if (version !== 1 && version !== 2) {
+  if (version !== 1 && version !== 2 && version !== 3) {
     return { habits: [], skipped: 0, unreadable: true };
   }
 
@@ -118,7 +144,7 @@ export function parseEnvelope(raw: string): ParsedEnvelope {
 
 /** Serializes habits into the current versioned envelope. */
 export function serializeEnvelope(habits: Habit[]): StoredEnvelope {
-  return { version: 2, habits };
+  return { version: 3, habits };
 }
 
 /**
