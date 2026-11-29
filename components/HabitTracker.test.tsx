@@ -205,7 +205,7 @@ describe("HabitTracker integration (V2-10)", () => {
 
       const runCard = screen.getByText("Run").closest("article");
       const toggleButton = runCard?.querySelector(
-        'button[aria-label*="Check in"]',
+        'button[aria-label*="check in"]',
       );
       await userEvent.click(toggleButton!);
 

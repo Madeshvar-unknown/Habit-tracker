@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  Check,
   CheckCircle2,
   Flame,
   Trophy,
@@ -36,8 +37,10 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
   const longest = longestStreak(habit.completions, habit.createdAt);
   const rate = completionRate(habit.completions, habit.createdAt, today);
 
-  // Aria label for the toggle button
-  const toggleAriaLabel = "Check in " + habit.name + " for " + formatShortDate(today);
+  // Aria label for the toggle button. It contains the visible "Done" label so
+  // the accessible name still contains the text shown on screen (WCAG 2.5.3).
+  const toggleAriaLabel =
+    "Done — check in " + habit.name + " for " + formatShortDate(today);
   // Aria label for the Edit button
   const editAriaLabel = "Edit habit " + habit.name;
   // Aria label for the Delete button
@@ -48,7 +51,7 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
   const streakId = "habit-streak-" + habit.id;
 
   const toggleButtonClass = cn(
-    "w-[44px] h-[44px] shrink-0 rounded-full border px-0 text-sm font-medium transition-all duration-300",
+    "shrink-0 rounded-full border px-3.5 text-sm font-medium transition-all duration-300",
     doneToday
       ? cn(border, tint, "text-zinc-900 dark:text-zinc-50")
       : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700",
@@ -122,30 +125,16 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
             onClick={onToggleToday}
             className={toggleButtonClass}
             aria-roledescription="check-button"
-            size="icon-sm"
+            size="lg"
           >
             {doneToday ? (
               <CheckCircle2
                 aria-hidden="true"
                 className="h-5 w-5 scale-110"
-                data-icon="inline-start"
                 style={{ color: COLOR_CLASSES[habit.color].color }}
               />
             ) : (
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 20 20"
-                fill="none"
-                className="h-4 w-4"
-              >
-                <path
-                  d="M4 10.5 8 14.5 16 6"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <Check aria-hidden="true" className="h-4 w-4" />
             )}
             Done
           </Button>

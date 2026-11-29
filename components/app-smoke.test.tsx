@@ -85,7 +85,7 @@ describe("app smoke test", () => {
 
     // --- check in for today ---
     await userEvent.click(
-      screen.getByRole("button", { name: /Check in Meditate/ }),
+      screen.getByRole("button", { name: /check in Meditate/ }),
     );
 
     // --- edit the habit ---
