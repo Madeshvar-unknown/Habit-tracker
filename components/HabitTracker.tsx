@@ -4,7 +4,7 @@ import { useState } from "react";
 import HabitCard from "@/components/HabitCard";
 import HabitFormDialog from "@/components/HabitFormDialog";
 import { formatLongDate, todayISO } from "@/lib/dates";
-import { nextColor, categoriesOf, filterHabits } from "@/lib/habits";
+import { nextColor, categoriesOf, filterHabits, type HabitFilter } from "@/lib/habits";
 import { useHabits, isCorruptionDismissed, markCorruptionDismissed } from "@/lib/useHabits";
 import { Button } from "@/components/ui/button";
 import { TodayProgress } from "@/components/TodayProgress";
@@ -38,7 +38,7 @@ export default function HabitTracker() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editedHabitId, setEditedHabitId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<{ category: string; status: "all" | "done" | "not-done" }>({
+  const [filter, setFilter] = useState<HabitFilter>({
     category: "all",
     status: "all",
   });

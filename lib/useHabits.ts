@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { isISODate, todayISO } from "@/lib/dates";
-import { isDone, normalizeCategory, normalizeDescription } from "@/lib/habits";
+import { isDone, normalizeHabitInput } from "@/lib/habits";
 import { STORAGE_KEY, loadHabits, saveHabits } from "@/lib/storage";
 import type { Habit, HabitInput } from "@/lib/types";
 
@@ -122,10 +122,7 @@ export function useHabits() {
     loadOnce();
     const habit: Habit = {
       id: crypto.randomUUID(),
-      name: input.name.trim(),
-      description: input.description,
-      category: normalizeCategory(input.category),
-      color: input.color,
+      ...normalizeHabitInput(input),
       createdAt: todayISO(),
       completions: [],
     };
@@ -164,10 +161,7 @@ export function useHabits() {
 
     const updated: Habit = {
       ...habit,
-      name: input.name.trim(),
-      description: input.description ? normalizeDescription(input.description) : null,
-      category: normalizeCategory(input.category),
-      color: input.color,
+      ...normalizeHabitInput(input),
     };
     commit(
       snapshot.habits.map((entry) =>

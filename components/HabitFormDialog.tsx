@@ -9,8 +9,7 @@ import {
   NAME_MAX,
   categoryError,
   nameError,
-  normalizeCategory,
-  normalizeDescription,
+  normalizeHabitInput,
 } from "@/lib/habits";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -118,22 +117,12 @@ function HabitForm({
     setCategoryTouched(true);
     if (error !== null || categoryErrorMessage !== null) return;
 
-    const normalizedCategory = normalizeCategory(category);
+    const input = normalizeHabitInput({ name, description, category, color });
 
     if (isEdit && onEdit) {
-      onEdit({
-        name: name.trim(),
-        description: normalizeDescription(description),
-        category: normalizedCategory,
-        color,
-      });
+      onEdit(input);
     } else {
-      onCreate({
-        name: name.trim(),
-        description: normalizeDescription(description),
-        category: normalizedCategory,
-        color,
-      });
+      onCreate(input);
     }
     setSubmitSuccess(isEdit ? "Habit updated" : "Habit saved");
   }

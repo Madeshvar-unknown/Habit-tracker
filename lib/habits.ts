@@ -1,6 +1,6 @@
 import { HABIT_COLORS, type HabitColor } from "@/lib/colors";
 import { addDays, formatShortDate } from "@/lib/dates";
-import type { Habit } from "@/lib/types";
+import type { Habit, HabitInput } from "@/lib/types";
 
 export const NAME_MAX = 60;
 export const DESCRIPTION_MAX = 200;
@@ -41,9 +41,22 @@ export function nextColor(habits: readonly Pick<Habit, "color">[]): HabitColor {
 }
 
 /** Trims, and collapses an empty description to `null`. The form caps the length. */
-export function normalizeDescription(raw: string): string | null {
-  const trimmed = raw.trim();
+export function normalizeDescription(raw: string | null): string | null {
+  const trimmed = raw?.trim();
   return trimmed ? trimmed : null;
+}
+
+/** Normalizes a `HabitInput` into the shape a stored habit record keeps:
+ *  trimmed name, description collapsed to `null` when blank, category
+ *  defaulted to `General`, color passed through. Used by create and edit so
+ *  both write the same normalized shape. */
+export function normalizeHabitInput(input: HabitInput): HabitInput {
+  return {
+    name: input.name.trim(),
+    description: normalizeDescription(input.description),
+    category: normalizeCategory(input.category),
+    color: input.color,
+  };
 }
 
 /** Distinct, trimmed categories across habits, sorted with `localeCompare`. */
