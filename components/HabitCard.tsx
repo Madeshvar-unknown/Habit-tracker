@@ -74,7 +74,7 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
       />
       <Card
         className={cn(
-          "rounded-2xl border border-zinc-200 bg-white p-0 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 hover:shadow-md transition-all duration-300 glass",
+          "rounded-2xl border border-zinc-200 bg-white/85 p-0 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/85 hover:shadow-md transition-all duration-300 glass",
           doneToday ? "ring-1 ring-inset ring-primary/20" : "",
         )}
         style={

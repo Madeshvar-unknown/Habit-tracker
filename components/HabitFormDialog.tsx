@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { cn } from "cn";
 import type { Habit, HabitInput } from "@/lib/types";
 
 type Props = {
@@ -228,18 +229,21 @@ function HabitForm({
               <Button
                 key={option}
                 type="button"
-                variant="outline"
-                size="xs"
+                variant="ghost"
+                size="icon"
                 aria-pressed={selected}
                 aria-label={COLOR_CLASSES[option].label}
                 onClick={() => setColor(option)}
-                className={`h-8 w-8 rounded-full ring-offset-2 ring-offset-white transition dark:ring-offset-zinc-900 ${
-                  COLOR_CLASSES[option].fill
-                } ${
+                /* Set inline so the swatch always shows the habit colour: a
+                   `bg-habit-*` utility alone loses to the button variant's
+                   own background (and its `dark:` counterpart) in dark mode. */
+                style={{ backgroundColor: COLOR_CLASSES[option].color }}
+                className={cn(
+                  "rounded-full ring-offset-2 ring-offset-white transition dark:ring-offset-zinc-900",
                   selected
                     ? "ring-2 ring-zinc-900 dark:ring-white"
-                    : "ring-1 ring-black/10 hover:scale-105 dark:ring-white/20"
-                }`}
+                    : "ring-1 ring-black/10 hover:scale-105 dark:ring-white/20",
+                )}
               />
             );
           })}
