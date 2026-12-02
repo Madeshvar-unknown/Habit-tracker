@@ -83,6 +83,7 @@ export function HabitFilterBar({
           aria-pressed={filter.category === "all"}
           variant={pill(filter.category === "all")}
           size="sm"
+          className="w-full sm:w-auto"
         >
           All <span className="text-muted-foreground ml-1">({countForCategory("all")})</span>
         </Button>
@@ -93,6 +94,7 @@ export function HabitFilterBar({
             aria-pressed={filter.category === category}
             variant={pill(filter.category === category)}
             size="sm"
+            className="w-full sm:w-auto"
           >
             {category}
             <span className="text-muted-foreground ml-1">({countForCategory(category)})</span>
@@ -106,6 +108,7 @@ export function HabitFilterBar({
           aria-pressed={filter.status === "all"}
           variant={pill(filter.status === "all")}
           size="sm"
+          className="w-full sm:w-auto"
         >
           All <span className="text-muted-foreground ml-1">({countForStatus("all")})</span>
         </Button>
@@ -114,6 +117,7 @@ export function HabitFilterBar({
           aria-pressed={filter.status === "done"}
           variant={pill(filter.status === "done")}
           size="sm"
+          className="w-full sm:w-auto"
         >
           Done today <span className="text-muted-foreground ml-1">({countForStatus("done")})</span>
         </Button>
@@ -122,6 +126,7 @@ export function HabitFilterBar({
           aria-pressed={filter.status === "not-done"}
           variant={pill(filter.status === "not-done")}
           size="sm"
+          className="w-full sm:w-auto"
         >
           Not done today <span className="text-muted-foreground ml-1">({countForStatus("not-done")})</span>
         </Button>

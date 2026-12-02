@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSafeRouter } from "@/lib/useSafeRouter";
 import HabitCard from "@/components/HabitCard";
 import HabitFormDialog from "@/components/HabitFormDialog";
 import { formatLongDate, todayISO } from "@/lib/dates";
@@ -17,6 +18,7 @@ import { ScheduledReminders } from "@/components/ScheduledReminders";
 import { Plus, Settings } from "lucide-react";
 
 export default function HabitTracker() {
+  const router = useSafeRouter();
   const {
     habits,
     storageWarning,
@@ -111,7 +113,7 @@ export default function HabitTracker() {
             )}
           </p>
         </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <ThemeSwitcher />
           <Button
             type="button"
@@ -210,6 +212,7 @@ export default function HabitTracker() {
                   deleteHabit(habit.id);
                 }
               }}
+              onNotesClick={() => router?.push(`/habits/${habit.id}`)}
             />
           ))
         )}

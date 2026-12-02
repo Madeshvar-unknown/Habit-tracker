@@ -108,12 +108,12 @@ export function BackupControls({
   const disabled = !hydrated;
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
       <Button
         onClick={handleExport}
         disabled={disabled}
         variant="outline"
-        className="text-sm"
+        className="text-sm w-full sm:w-auto"
       >
         <Download data-icon="inline-start" />
         Export
@@ -123,7 +123,7 @@ export function BackupControls({
         onClick={handleImportClick}
         disabled={disabled || importing}
         variant="outline"
-        className="text-sm"
+        className="text-sm w-full sm:w-auto"
       >
         <Upload data-icon="inline-start" />
         Import

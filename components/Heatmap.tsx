@@ -261,7 +261,7 @@ export default function Heatmap({
       <h3 id={id + "-title"} className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
         30-day heatmap
       </h3>
-      <div aria-hidden="true" className="grid grid-cols-7 gap-2">
+      <div aria-hidden="true" className="w-full max-w-full grid grid-cols-7 gap-2">
         {[0, 1, 2, 3, 4, 5, 6].map((column) => (
           <div
             key={column}
@@ -272,7 +272,7 @@ export default function Heatmap({
         ))}
       </div>
       <div
-        className="grid grid-cols-7 gap-2"
+        className="w-full max-w-full grid grid-cols-7 gap-2"
         onKeyDown={(event) => {
           const target = event.target as HTMLElement;
           const index = Number(target.dataset.cellIndex);
