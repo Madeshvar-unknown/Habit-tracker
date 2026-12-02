@@ -1,11 +1,18 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { JSDOM } from "jsdom";
+import { MotionGlobalConfig } from "motion/react";
 import { afterEach, vi } from "vitest";
 
 afterEach(() => {
   cleanup();
 });
+
+// Motion's animations do not need to be timed in tests: jsdom has no real
+// animation frames to drive them, so they are applied instantly. Elements
+// still reach their final state, and elements that animate out are removed
+// right away.
+MotionGlobalConfig.skipAnimations = true;
 
 // Tests that seed `localStorage` must call `vi.resetModules()` and then import
 // the component dynamically: `lib/useHabits.ts` caches its snapshot and
@@ -44,6 +51,54 @@ if (!window.matchMedia) {
         removeEventListener: () => {},
         dispatchEvent: () => false,
       }) as MediaQueryList,
+  });
+}
+
+// jsdom has no Web Animations API. Animate UI's menus use it for the gliding
+// item highlight and the staggered rows, so provide a stub that applies the
+// last keyframe straight away and reports the animation as finished.
+if (!Element.prototype.animate) {
+  const applyLastKeyframe = (element: Element, keyframes: unknown): void => {
+    const frames = Array.isArray(keyframes) ? keyframes : [];
+    const last = frames[frames.length - 1];
+    if (!last || typeof last !== "object") return;
+    for (const [property, value] of Object.entries(
+      last as Record<string, unknown>,
+    )) {
+      if (property === "offset" || property === "easing") continue;
+      if (typeof value !== "string" && typeof value !== "number") continue;
+      (element as HTMLElement).style.setProperty(property, String(value));
+    }
+  };
+
+  Object.defineProperty(Element.prototype, "animate", {
+    writable: true,
+    value: function animate(
+      keyframes: unknown,
+      options?: { duration?: number; id?: string },
+    ) {
+      applyLastKeyframe(this, keyframes);
+      const duration = options?.duration ?? 0;
+      return {
+        id: options?.id ?? "",
+        playState: "finished",
+        currentTime: duration,
+        effect: { getComputedTiming: () => ({ endTime: duration }) },
+        finished: Promise.resolve(this),
+        cancel: () => {},
+        finish: () => {},
+        pause: () => {},
+        play: () => {},
+        updatePlaybackRate: () => {},
+      };
+    },
+  });
+}
+
+if (!Element.prototype.getAnimations) {
+  Object.defineProperty(Element.prototype, "getAnimations", {
+    writable: true,
+    value: () => [],
   });
 }
 

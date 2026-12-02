@@ -9,6 +9,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { BackupControls } from "@/components/BackupControls";
 import {
   NOTIFICATION_LEAD_OPTIONS,
@@ -48,9 +50,13 @@ export function SettingsDialog({
   hydrated,
   today,
 }: Props) {
-  const { settings, storageWarning, setTimeFormat, setNotificationLeadMinutes } =
-    useSettings();
-
+  const {
+    settings,
+    storageWarning,
+    setTimeFormat,
+    setNotificationLeadMinutes,
+    setRemoveEmptyGridLabels,
+  } = useSettings();
   // The browser's answer can change at any time — the user may grant or
   // revoke it in their settings — so it is read as it stands rather than
   // remembered. `forceRender` re-reads it after a permission request.
@@ -140,6 +146,29 @@ export function SettingsDialog({
               A habit due at {formatTime(7 * 60 + 30, settings.timeFormat)}{" "}
               reminds you {settings.notificationLeadMinutes} minutes before.
             </p>
+          </fieldset>
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-sm font-medium">Table view</legend>
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-col gap-0.5">
+                <Label
+                  htmlFor="remove-empty-grid-labels"
+                  className="text-sm font-medium"
+                >
+                  Remove empty rows and columns
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Clearing a row or column name in the table removes it.
+                </p>
+              </div>
+              <Switch
+                id="remove-empty-grid-labels"
+                checked={settings.removeEmptyGridLabels}
+                onCheckedChange={setRemoveEmptyGridLabels}
+                aria-label="Remove empty rows and columns"
+              />
+            </div>
           </fieldset>
 
           <fieldset className="flex flex-col gap-2">

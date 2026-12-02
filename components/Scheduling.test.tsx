@@ -40,6 +40,8 @@ async function openForm() {
   await userEvent.click(
     screen.getByRole("button", { name: /Add your first habit|New habit/ }),
   );
+  // The dialog animates in, so wait for its fields before touching them.
+  await screen.findByLabelText("Name");
 }
 
 /** Habit names render both in cards and in the NotesTable, so scope to cards. */

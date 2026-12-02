@@ -31,7 +31,24 @@ describe("parseSettings", () => {
       parseSettings(
         JSON.stringify({ timeFormat: "24h", notificationLeadMinutes: 15 }),
       ),
-    ).toEqual({ timeFormat: "24h", notificationLeadMinutes: 15 });
+    ).toEqual({
+      timeFormat: "24h",
+      notificationLeadMinutes: 15,
+      removeEmptyGridLabels: true,
+    });
+  });
+
+  it("reads the empty-label removal setting", () => {
+    expect(
+      parseSettings(
+        JSON.stringify({ timeFormat: "12h", removeEmptyGridLabels: false }),
+      ).removeEmptyGridLabels,
+    ).toBe(false);
+    expect(
+      parseSettings(
+        JSON.stringify({ timeFormat: "12h", removeEmptyGridLabels: "no" }),
+      ).removeEmptyGridLabels,
+    ).toBe(true);
   });
 
   it("falls back for an unknown time format or lead time", () => {
@@ -47,7 +64,11 @@ describe("parseSettings", () => {
       parseSettings(
         JSON.stringify({ timeFormat: "24h", notificationLeadMinutes: 42 }),
       ),
-    ).toEqual({ timeFormat: "24h", notificationLeadMinutes: 10 });
+    ).toEqual({
+      timeFormat: "24h",
+      notificationLeadMinutes: 10,
+      removeEmptyGridLabels: true,
+    });
   });
 });
 
@@ -67,6 +88,7 @@ describe("useSettings", () => {
     expect(result.current.settings).toEqual({
       timeFormat: "24h",
       notificationLeadMinutes: 5,
+      removeEmptyGridLabels: true,
     });
   });
 
@@ -91,6 +113,18 @@ describe("useSettings", () => {
       JSON.parse(window.localStorage.getItem(SETTINGS_KEY) as string)
         .notificationLeadMinutes,
     ).toBe(15);
+  });
+
+  it("saves the empty-label removal setting", () => {
+    const { result } = renderHook(() => useSettings());
+
+    act(() => result.current.setRemoveEmptyGridLabels(false));
+
+    expect(result.current.settings.removeEmptyGridLabels).toBe(false);
+    expect(
+      JSON.parse(window.localStorage.getItem(SETTINGS_KEY) as string)
+        .removeEmptyGridLabels,
+    ).toBe(false);
   });
 
   it("offers the three lead times", () => {

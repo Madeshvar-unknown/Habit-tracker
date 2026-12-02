@@ -36,7 +36,7 @@ function FilterChip({ label, count, pressed, onClick }: FilterChipProps) {
       variant={pressed ? "secondary" : "ghost"}
       size="sm"
       className={cn(
-        "h-7 shrink-0 gap-1 rounded-full px-3 text-xs font-medium",
+        "h-7 shrink-0 gap-1 rounded-full px-3 text-xs font-medium active:scale-[0.97]",
         !pressed && "text-muted-foreground",
       )}
     >

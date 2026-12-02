@@ -116,7 +116,13 @@ describe("HabitTracker integration (V2-10)", () => {
       await new Promise((r) => setTimeout(r, 0));
 
       expect(cardHasName("New")).toBe(true);
-      expect(cardHasName("Old")).toBe(false);
+      // The replaced card animates out before it leaves the DOM.
+      await waitFor(
+        () => {
+          expect(cardHasName("Old")).toBe(false);
+        },
+        { timeout: 3000 },
+      );
 
       const stored = JSON.parse(
         window.localStorage.getItem(STORAGE_KEY) as string,
@@ -394,7 +400,12 @@ describe("HabitTracker integration (V2-10)", () => {
       });
 
       expect(cardHasName("New")).toBe(true);
-      expect(cardHasName("Old")).toBe(false);
+      await waitFor(
+        () => {
+          expect(cardHasName("Old")).toBe(false);
+        },
+        { timeout: 3000 },
+      );
     });
   });
 

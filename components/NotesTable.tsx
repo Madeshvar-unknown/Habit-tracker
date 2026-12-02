@@ -5,6 +5,11 @@ import { COLOR_CLASSES } from "@/lib/colors";
 import { useHabits } from "@/lib/useHabits";
 import type { Habit, HabitInput } from "@/lib/types";
 import { cn } from "cn";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  transition as motionTransition,
+  useTempoTransition,
+} from "@animate-ui/react/utils/motion";
 
 /**
  * A table listing every habit with an editable notes cell. The user writes
@@ -15,6 +20,7 @@ export default function NotesTable({ habits }: { habits: readonly Habit[] }) {
   const { editHabit } = useHabits();
   // Habit ids whose notes were saved in the last moment, shown as a check.
   const [saved, setSaved] = useState<Set<string>>(new Set());
+  const fadeTransition = useTempoTransition(motionTransition.fade);
 
   function saveNotes(habitId: string, value: string): void {
     const habit = habits.find((h) => h.id === habitId);
@@ -102,11 +108,19 @@ export default function NotesTable({ habits }: { habits: readonly Habit[] }) {
                         aria-label={`Notes for ${habit.name}`}
                         placeholder="Add notes…"
                       />
-                      {saved.has(habit.id) && (
-                        <span className="text-xs text-emerald-600 dark:text-emerald-400">
-                          Saved
-                        </span>
-                      )}
+                      <AnimatePresence>
+                        {saved.has(habit.id) && (
+                          <motion.span
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={fadeTransition}
+                            className="text-xs text-emerald-600 dark:text-emerald-400"
+                          >
+                            Saved
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
                     </div>
                   </td>
                 </tr>

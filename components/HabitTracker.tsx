@@ -8,6 +8,7 @@ import { formatLongDate, todayISO } from "@/lib/dates";
 import { nextColor, categoriesOf, filterHabits, type HabitFilter } from "@/lib/habits";
 import { useHabits, isCorruptionDismissed, markCorruptionDismissed } from "@/lib/useHabits";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Empty,
   EmptyContent,
@@ -24,6 +25,11 @@ import { SettingsDialog } from "@/components/SettingsDialog";
 import { ScheduledReminders } from "@/components/ScheduledReminders";
 import type { HabitColor } from "@/lib/colors";
 import { Plus, Settings, Sparkles } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  transition as motionTransition,
+  useTempoTransition,
+} from "@animate-ui/react/utils/motion";
 
 type Starter = { name: string; category: string; color: HabitColor };
 
@@ -70,6 +76,8 @@ export default function HabitTracker() {
 
   // One clock read for the whole page
   const today = hydrated ? todayISO() : null;
+
+  const fadeTransition = useTempoTransition(motionTransition.fade);
 
   const visible = today === null ? [] : filterHabits(habits, filter, today);
   const hasHabits = habits.length > 0;
@@ -202,52 +210,62 @@ export default function HabitTracker() {
       )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {today === null ? (
-          <ListSkeleton />
-        ) : visible.length === 0 ? (
-          habits.length === 0 ? (
-            <EmptyState
-              onAdd={() => setFormOpen(true)}
-              onQuickAdd={addStarter}
-            />
-          ) : (
-            <section className="col-span-full rounded-2xl border border-dashed border-border bg-card/40 px-6 py-16 text-center">
-              <h2 className="text-lg font-medium">No habits match these filters</h2>
-              <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-                Adjust the category or status filter to see your habits.
-              </p>
-              <Button
-                onClick={() => setFilter({ category: "all", status: "all" })}
-                className="mt-6"
+        <AnimatePresence initial={false}>
+          {today === null ? (
+            <ListSkeleton key="skeleton" />
+          ) : visible.length === 0 ? (
+            habits.length === 0 ? (
+              <EmptyState
+                key="empty"
+                onAdd={() => setFormOpen(true)}
+                onQuickAdd={addStarter}
+              />
+            ) : (
+              <motion.section
+                key="no-match"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={fadeTransition}
+                className="col-span-full rounded-2xl border border-dashed border-border bg-card/40 px-6 py-16 text-center"
               >
-                Clear filters
-              </Button>
-            </section>
-          )
-        ) : (
-          visible.map((habit) => (
-            <HabitCard
-              key={habit.id}
-              habit={habit}
-              today={today}
-              onToggleToday={() => toggle(habit.id, today)}
-              onEdit={() => {
-                setEditedHabitId(habit.id);
-                setFormOpen(true);
-              }}
-              onDelete={() => {
-                if (
-                  window.confirm(
-                    `Delete "${habit.name}"? Its check-in history will be permanently removed. This can't be undone.`,
-                  )
-                ) {
-                  deleteHabit(habit.id);
-                }
-              }}
-              onNotesClick={() => router?.push(`/habits/${habit.id}`)}
-            />
-          ))
-        )}
+                <h2 className="text-lg font-medium">No habits match these filters</h2>
+                <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
+                  Adjust the category or status filter to see your habits.
+                </p>
+                <Button
+                  onClick={() => setFilter({ category: "all", status: "all" })}
+                  className="mt-6"
+                >
+                  Clear filters
+                </Button>
+              </motion.section>
+            )
+          ) : (
+            visible.map((habit) => (
+              <HabitCard
+                key={habit.id}
+                habit={habit}
+                today={today}
+                onToggleToday={() => toggle(habit.id, today)}
+                onEdit={() => {
+                  setEditedHabitId(habit.id);
+                  setFormOpen(true);
+                }}
+                onDelete={() => {
+                  if (
+                    window.confirm(
+                      `Delete "${habit.name}"? Its check-in history will be permanently removed. This can't be undone.`,
+                    )
+                  ) {
+                    deleteHabit(habit.id);
+                  }
+                }}
+                onNotesClick={() => router?.push(`/habits/${habit.id}`)}
+              />
+            ))
+          )}
+        </AnimatePresence>
       </div>
 
       <HabitFormDialog
@@ -294,39 +312,48 @@ function EmptyState({
   onAdd: () => void;
   onQuickAdd: (starter: Starter) => void;
 }) {
+  const fadeTransition = useTempoTransition(motionTransition.fade);
+
   return (
-    <Empty className="col-span-full rounded-2xl border border-dashed border-border bg-card/40 px-6 py-16">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <Sparkles aria-hidden="true" />
-        </EmptyMedia>
-        <EmptyTitle className="text-lg">No habits yet</EmptyTitle>
-        <EmptyDescription>
-          Habits you add show up here with their streak and the last 30 days of
-          progress.
-        </EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button onClick={onAdd} className="w-full sm:w-auto">
-          <Plus data-icon="inline-start" />
-          Add your first habit
-        </Button>
-        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-          {STARTERS.map((starter) => (
-            <Button
-              key={starter.name}
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onQuickAdd(starter)}
-            >
-              <Plus data-icon="inline-start" />
-              {starter.name}
-            </Button>
-          ))}
-        </div>
-      </EmptyContent>
-    </Empty>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={fadeTransition}
+      className="col-span-full"
+    >
+      <Empty className="rounded-2xl border border-dashed border-border bg-card/40 px-6 py-16">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Sparkles aria-hidden="true" />
+          </EmptyMedia>
+          <EmptyTitle className="text-lg">No habits yet</EmptyTitle>
+          <EmptyDescription>
+            Habits you add show up here with their streak and the last 30 days
+            of progress.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button onClick={onAdd} className="w-full sm:w-auto">
+            <Plus data-icon="inline-start" />
+            Add your first habit
+          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            {STARTERS.map((starter) => (
+              <Button
+                key={starter.name}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onQuickAdd(starter)}
+              >
+                <Plus data-icon="inline-start" />
+                {starter.name}
+              </Button>
+            ))}
+          </div>
+        </EmptyContent>
+      </Empty>
+    </motion.div>
   );
 }
 
@@ -334,10 +361,7 @@ function ListSkeleton() {
   return (
     <div aria-hidden="true" className="contents">
       {[0, 1, 2].map((index) => (
-        <div
-          key={index}
-          className="h-52 animate-pulse rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
-        />
+        <Skeleton key={index} className="h-52 rounded-2xl" />
       ))}
     </div>
   );

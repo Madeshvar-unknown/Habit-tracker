@@ -8,6 +8,11 @@ export type AppSettings = {
   timeFormat: TimeFormat;
   /** How many minutes before a habit's time its reminder fires. */
   notificationLeadMinutes: number;
+  /**
+   * In the table view, clearing a row or column name removes that row or
+   * column. Turning this off keeps the row and restores its default name.
+   */
+  removeEmptyGridLabels: boolean;
 };
 
 export const SETTINGS_KEY = "habit-tracker.settings";
@@ -15,6 +20,7 @@ export const SETTINGS_KEY = "habit-tracker.settings";
 export const DEFAULT_SETTINGS: AppSettings = {
   timeFormat: "12h",
   notificationLeadMinutes: 10,
+  removeEmptyGridLabels: true,
 };
 
 /** Lead times the user can pick between, in minutes. */
@@ -51,6 +57,9 @@ export function parseSettings(raw: string | null): AppSettings {
     notificationLeadMinutes: isLeadOption(record.notificationLeadMinutes)
       ? record.notificationLeadMinutes
       : DEFAULT_SETTINGS.notificationLeadMinutes,
+    // Only an explicit `false` turns removal off, so older stored values
+    // (which lack the field) keep the default behaviour.
+    removeEmptyGridLabels: record.removeEmptyGridLabels !== false,
   };
 }
 
@@ -139,10 +148,18 @@ export function useSettings() {
     commit({ ...snapshot.settings, notificationLeadMinutes });
   }
 
+  function setRemoveEmptyGridLabels(removeEmptyGridLabels: boolean): void {
+    if (removeEmptyGridLabels === snapshot.settings.removeEmptyGridLabels) {
+      return;
+    }
+    commit({ ...snapshot.settings, removeEmptyGridLabels });
+  }
+
   return {
     settings: state.settings,
     storageWarning: state.storageWarning,
     setTimeFormat,
     setNotificationLeadMinutes,
+    setRemoveEmptyGridLabels,
   };
 }

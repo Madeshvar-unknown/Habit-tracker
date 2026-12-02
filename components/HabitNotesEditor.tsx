@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import type { Habit } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Bold } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 
 type Props = {
   habit: Habit;

@@ -26,6 +26,13 @@ import {
   Target,
 } from "lucide-react";
 import { cn } from "cn";
+import { motion } from "motion/react";
+import {
+  ease,
+  spring,
+  transition as motionTransition,
+  useTempoTransition,
+} from "@animate-ui/react/utils/motion";
 import type { Habit } from "@/lib/types";
 
 type Props = {
@@ -72,8 +79,21 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
       : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700",
   );
 
+  // Cards arrive with a short rise, leave with a quick fade, and glide to
+  // their new place when the list around them changes.
+  const enterTransition = useTempoTransition(spring.entrance);
+  const exitTransition = useTempoTransition({
+    ...motionTransition.fade,
+    ease: ease.out,
+  });
+
   return (
-    <article
+    <motion.article
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.97, transition: exitTransition }}
+      transition={enterTransition}
+      whileHover={{ y: -2 }}
       className={cn(
         "relative overflow-hidden group",
         doneToday ? tint : "",
@@ -215,6 +235,6 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
           </div>
         </CardFooter>
       </Card>
-    </article>
+    </motion.article>
   );
 }

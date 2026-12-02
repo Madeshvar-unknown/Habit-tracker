@@ -7,7 +7,7 @@ import HabitNotesEditor from "@/components/HabitNotesEditor";
 import HabitSheets from "@/components/HabitSheets";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Layout } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 
 type Props = {
   habitId: string;
