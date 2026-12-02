@@ -20,6 +20,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Edit3,
   Flame,
   Trophy,
   Target,
@@ -33,9 +34,10 @@ type Props = {
   onToggleToday: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
+  onNotesClick?: () => void;
 };
 
-export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelete }: Props) {
+export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelete, onNotesClick }: Props) {
   const { border, tint, fill } = COLOR_CLASSES[habit.color];
   const doneToday = habit.completions.includes(today);
   const current = currentStreak(habit.completions, habit.createdAt, today);
@@ -113,6 +115,11 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
               <CardDescription id={descId} className="mt-1.5 line-clamp-1 text-sm text-zinc-500 dark:text-zinc-400">
                 {habit.description}
               </CardDescription>
+            )}
+            {habit.notes !== null && (
+              <p className="mt-1.5 line-clamp-2 text-sm text-zinc-500 dark:text-zinc-400">
+                {habit.notes}
+              </p>
             )}
             {scheduledTime !== null && habit.schedule !== null && (
               <p className="mt-1.5 flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
@@ -194,6 +201,17 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
                 Delete
               </Button>
             )}
+              <Button
+                onClick={onNotesClick}
+                aria-label={`View notes for ${habit.name}`}
+                variant="outline"
+                size="sm"
+                className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                aria-roledescription="notes-button"
+              >
+                <Edit3 className="h-3 w-3 mr-1" />
+                Notes
+              </Button>
           </div>
         </CardFooter>
       </Card>

@@ -16,6 +16,7 @@ const HABIT: Habit = {
   createdAt: "2026-01-01",
   completions: ["2026-01-02"],
   schedule: null,
+  notes: null,
 };
 
 describe("serializeBackup", () => {

@@ -12,6 +12,7 @@ const HABIT: Habit = {
   createdAt: "2026-01-01",
   completions: [],
   schedule: null,
+  notes: null,
 };
 
 function writeStore(habits: unknown[]): string {

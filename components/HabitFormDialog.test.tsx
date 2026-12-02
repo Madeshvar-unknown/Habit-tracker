@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import HabitFormDialog from "@/components/HabitFormDialog";
 import { COLOR_CLASSES, HABIT_COLORS } from "@/lib/colors";
@@ -39,5 +40,34 @@ describe("HabitFormDialog colour swatches", () => {
 
     expect(emerald).toHaveAttribute("aria-pressed", "true");
     expect(violet).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("updates active form controls when the selected colour changes", async () => {
+    renderDialog();
+
+    const violet = COLOR_CLASSES.violet.color;
+    await userEvent.click(screen.getByRole("button", { name: "Violet" }));
+    await userEvent.click(screen.getByLabelText("Set a start time"));
+
+    expect(screen.getByLabelText("Set a start time")).toHaveStyle(
+      `accent-color: ${violet}`,
+    );
+    expect(screen.getByRole("button", { name: "Every day" })).toHaveStyle(
+      `background-color: ${violet}`,
+    );
+    expect(screen.getByRole("button", { name: "Save habit" })).toHaveStyle(
+      `background-color: ${violet}`,
+    );
+
+    const hours = screen.getByRole("listbox", { name: "Hours" });
+    const selectedHour = hours.querySelector('[aria-selected="true"]');
+    expect(selectedHour).toHaveStyle(`background-color: ${violet}`);
+
+    const minutes = screen.getByRole("listbox", { name: "Minutes" });
+    const selectedMinute = minutes.querySelector('[aria-selected="true"]');
+    expect(selectedMinute).toHaveStyle(`background-color: ${violet}`);
+    expect(screen.getByRole("button", { name: "AM" })).toHaveStyle(
+      `background-color: ${violet}`,
+    );
   });
 });

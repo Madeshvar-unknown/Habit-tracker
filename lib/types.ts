@@ -28,6 +28,8 @@ export type Habit = {
   completions: string[];
   /** When the habit is due; null when it has no fixed time. */
   schedule: HabitSchedule | null;
+  /** Free-form notes the user keeps about this habit. */
+  notes: string | null;
 };
 
 /** What the habit form produces; the store adds `id`, `createdAt`, `completions`. */
@@ -37,6 +39,7 @@ export type HabitInput = {
   category: string;
   color: HabitColor;
   schedule: HabitSchedule | null;
+  notes: string | null;
 };
 
 export type StoredEnvelope = {

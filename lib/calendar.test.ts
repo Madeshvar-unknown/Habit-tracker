@@ -21,6 +21,7 @@ function habit(overrides: Partial<Habit> = {}): Habit {
     createdAt: "2026-01-01",
     completions: [],
     schedule: null,
+    notes: null,
     ...overrides,
   };
 }

@@ -31,6 +31,7 @@ function habit(id: string, time: string | null, days: number[] = []): Habit {
     createdAt: "2026-01-01",
     completions: [],
     schedule: time === null ? null : schedule(time, days),
+    notes: null,
   };
 }
 

@@ -6,6 +6,7 @@ import type { Habit, HabitInput, HabitSchedule } from "@/lib/types";
 export const NAME_MAX = 60;
 export const DESCRIPTION_MAX = 200;
 export const CATEGORY_MAX = 30;
+export const NOTES_MAX = 1000;
 export const DEFAULT_CATEGORY = "General";
 
 /** Inline validation message for a habit name, or `null` when it is valid. */
@@ -47,6 +48,19 @@ export function normalizeDescription(raw: string | null): string | null {
   return trimmed ? trimmed : null;
 }
 
+/** Inline validation message for habit notes, or `null` when they are valid. */
+export function notesError(notes: string | null): string | null {
+  if (notes === null) return null;
+  if (notes.length > NOTES_MAX) return `Keep it under ${NOTES_MAX} characters.`;
+  return null;
+}
+
+/** Trims, and collapses empty notes to `null`. */
+export function normalizeNotes(raw: string | null): string | null {
+  const trimmed = raw?.trim();
+  return trimmed ? trimmed : null;
+}
+
 /**
  * Normalizes a schedule: the time becomes the canonical `HH:mm` form and the
  * weekdays are sorted and deduplicated. A schedule without a valid time is
@@ -77,6 +91,7 @@ export function normalizeHabitInput(input: HabitInput): HabitInput {
     category: normalizeCategory(input.category),
     color: input.color,
     schedule: normalizeSchedule(input.schedule),
+    notes: normalizeNotes(input.notes),
   };
 }
 

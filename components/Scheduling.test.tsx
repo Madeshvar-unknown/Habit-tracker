@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { STORAGE_KEY } from "@/lib/storage";
@@ -16,6 +16,7 @@ function habit(id: string, name: string, time: string | null): Habit {
     createdAt: "2026-01-01",
     completions: [],
     schedule: time === null ? null : { time, days: [] },
+    notes: null,
   };
 }
 
@@ -34,11 +35,37 @@ async function renderTracker() {
   return render(<HabitTracker />);
 }
 
-/** Fills the start-time field with a whole time at once. */
-function typeTime(value: string): void {
-  fireEvent.change(screen.getByLabelText("Start time"), {
-    target: { value },
-  });
+/** Opens the habit form from the header, or from the empty state when empty. */
+async function openForm() {
+  await userEvent.click(
+    screen.getByRole("button", { name: /Add your first habit|New habit/ }),
+  );
+}
+
+/** Habit names render both in cards and in the NotesTable, so scope to cards. */
+async function findCardTitle(name: string) {
+  const titles = await screen.findAllByText(name);
+  const cardTitle = titles.find((el) => el.closest("article"));
+  if (!cardTitle) throw new Error(`No habit card titled ${name}`);
+  return cardTitle;
+}
+
+/** Chooses a time using the hour wheel, minute wheel, and AM/PM toggle. */
+function chooseTime(
+  hour: number,
+  minute: number,
+  meridiem: "AM" | "PM" = "AM",
+): void {
+  const hours = screen.getByRole("listbox", { name: "Hours" });
+  const minutes = screen.getByRole("listbox", { name: "Minutes" });
+
+  fireEvent.click(
+    within(hours).getByRole("option", { name: String(hour) }),
+  );
+  fireEvent.click(
+    within(minutes).getByRole("option", { name: String(minute).padStart(2, "0") }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: meridiem }));
 }
 
 beforeEach(() => {
@@ -49,14 +76,14 @@ describe("scheduling", () => {
   it("stores the start time and the weekdays the habit repeats on", async () => {
     await renderTracker();
 
-    await userEvent.click(screen.getByRole("button", { name: "New habit" }));
+    await openForm();
     await userEvent.type(screen.getByLabelText("Name"), "Meditate");
     await userEvent.click(screen.getByLabelText("Set a start time"));
-    typeTime("7:30 AM");
+    chooseTime(7, 30);
     await userEvent.click(screen.getByRole("button", { name: "Monday" }));
     await userEvent.click(screen.getByRole("button", { name: "Save habit" }));
 
-    await screen.findByText("Meditate");
+    await findCardTitle("Meditate");
 
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) as string);
     expect(stored.habits[0].schedule).toEqual({ time: "07:30", days: [1] });
@@ -65,14 +92,14 @@ describe("scheduling", () => {
   it("shows the scheduled time on the card in the chosen format", async () => {
     await renderTracker();
 
-    await userEvent.click(screen.getByRole("button", { name: "New habit" }));
+    await openForm();
     await userEvent.type(screen.getByLabelText("Name"), "Meditate");
     await userEvent.click(screen.getByLabelText("Set a start time"));
-    typeTime("7:30 AM");
+    chooseTime(7, 30);
     await userEvent.click(screen.getByRole("button", { name: "Monday" }));
     await userEvent.click(screen.getByRole("button", { name: "Save habit" }));
 
-    await screen.findByText("Meditate");
+    await findCardTitle("Meditate");
     expect(screen.getByText("7:30 AM · Mon")).toBeInTheDocument();
 
     // --- switch the app to the 24-hour format ---
@@ -86,9 +113,9 @@ describe("scheduling", () => {
     seedStore([habit("h1", "Read", "09:30")]);
     await renderTracker();
 
-    await userEvent.click(screen.getByRole("button", { name: "New habit" }));
+    await openForm();
     await userEvent.click(screen.getByLabelText("Set a start time"));
-    typeTime("9:32 AM");
+    chooseTime(9, 32);
 
     expect(await screen.findByRole("status")).toHaveTextContent(
       '"Read" is due at nearly the same time',
@@ -99,9 +126,9 @@ describe("scheduling", () => {
     seedStore([habit("h1", "Read", "09:30")]);
     await renderTracker();
 
-    await userEvent.click(screen.getByRole("button", { name: "New habit" }));
+    await openForm();
     await userEvent.click(screen.getByLabelText("Set a start time"));
-    typeTime("11:00 AM");
+    chooseTime(11, 0);
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
@@ -109,7 +136,7 @@ describe("scheduling", () => {
   it("refuses to save a habit with a start time but no time", async () => {
     await renderTracker();
 
-    await userEvent.click(screen.getByRole("button", { name: "New habit" }));
+    await openForm();
     await userEvent.type(screen.getByLabelText("Name"), "Meditate");
     await userEvent.click(screen.getByLabelText("Set a start time"));
     await userEvent.click(screen.getByRole("button", { name: "Save habit" }));
@@ -122,20 +149,33 @@ describe("scheduling", () => {
     ).not.toContain("Meditate");
   });
 
-  it("refuses to save a habit whose time cannot be read", async () => {
+  it("uses the selected time when the start-time checkbox is enabled", async () => {
     await renderTracker();
 
-    await userEvent.click(screen.getByRole("button", { name: "New habit" }));
+    await openForm();
     await userEvent.type(screen.getByLabelText("Name"), "Meditate");
     await userEvent.click(screen.getByLabelText("Set a start time"));
-    typeTime("half past seven");
+    chooseTime(7, 30);
     await userEvent.click(screen.getByRole("button", { name: "Save habit" }));
 
-    expect(
-      await screen.findByText("Enter a time like 7:30 AM."),
-    ).toBeInTheDocument();
-    expect(
-      window.localStorage.getItem(STORAGE_KEY) ?? "",
-    ).not.toContain("Meditate");
+    await findCardTitle("Meditate");
+
+    const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) as string);
+    expect(stored.habits[0].schedule).toEqual({ time: "07:30", days: [] });
+  });
+
+  it("stores the selected AM or PM time in 24-hour form", async () => {
+    await renderTracker();
+
+    await openForm();
+    await userEvent.type(screen.getByLabelText("Name"), "Meditate");
+    await userEvent.click(screen.getByLabelText("Set a start time"));
+    chooseTime(7, 30, "PM");
+    await userEvent.click(screen.getByRole("button", { name: "Save habit" }));
+
+    await findCardTitle("Meditate");
+
+    const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) as string);
+    expect(stored.habits[0].schedule).toEqual({ time: "19:30", days: [] });
   });
 });

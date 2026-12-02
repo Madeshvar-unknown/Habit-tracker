@@ -7,6 +7,16 @@
    ignore the user's explicit choice, so drive it from the class instead. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Horizontally scrollable rows (e.g. the filter chips) without a visible
+   scrollbar. The row still scrolls by touch, trackpad, or wheel. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 :root {
   color-scheme: light;
 

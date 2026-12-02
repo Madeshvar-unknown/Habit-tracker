@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { BackupControls } from "@/components/BackupControls";
 import {
   NOTIFICATION_LEAD_OPTIONS,
   useSettings,
@@ -19,13 +20,16 @@ import {
   requestNotificationPermission,
 } from "@/lib/notifications";
 import { formatTime } from "@/lib/schedule";
-import type { TimeFormat } from "@/lib/types";
+import type { Habit, TimeFormat } from "@/lib/types";
 import { Bell, BellOff } from "lucide-react";
 import { cn } from "cn";
 
 type Props = {
   open: boolean;
   onClose: () => void;
+  habits: readonly Habit[];
+  hydrated: boolean;
+  today: string | null;
 };
 
 const TIME_FORMATS: { id: TimeFormat; label: string }[] = [
@@ -37,7 +41,13 @@ const TIME_FORMATS: { id: TimeFormat; label: string }[] = [
  * App settings: how times are shown, how early a reminder fires, and whether
  * the browser is allowed to show notifications at all.
  */
-export function SettingsDialog({ open, onClose }: Props) {
+export function SettingsDialog({
+  open,
+  onClose,
+  habits,
+  hydrated,
+  today,
+}: Props) {
   const { settings, storageWarning, setTimeFormat, setNotificationLeadMinutes } =
     useSettings();
 
@@ -62,7 +72,8 @@ export function SettingsDialog({ open, onClose }: Props) {
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold">Settings</DialogTitle>
             <DialogDescription className="text-sm text-zinc-500 dark:text-zinc-400">
-              How times are shown, and when a reminder reaches you.
+              How times are shown, when a reminder reaches you, and how to back up
+              your habits.
             </DialogDescription>
           </DialogHeader>
 
@@ -161,6 +172,15 @@ export function SettingsDialog({ open, onClose }: Props) {
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Reminders need this page to be open. A browser that is closed
               cannot wake the app up.
+            </p>
+          </fieldset>
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-sm font-medium">Data</legend>
+            <BackupControls habits={habits} hydrated={hydrated} today={today} />
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Export a JSON backup, or restore habits from one. Import replaces
+              all current habits.
             </p>
           </fieldset>
 

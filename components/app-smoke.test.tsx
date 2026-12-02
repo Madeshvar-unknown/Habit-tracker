@@ -78,12 +78,17 @@ describe("app smoke test", () => {
     await renderApp();
 
     // --- create a habit through the dialog, picking a colour ---
-    await userEvent.click(screen.getByRole("button", { name: "New habit" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add your first habit" }),
+    );
     await screen.findByLabelText("Name");
     await userEvent.type(screen.getByLabelText("Name"), "Meditate");
     await userEvent.click(screen.getByRole("button", { name: "Violet" }));
     await userEvent.click(screen.getByRole("button", { name: "Save habit" }));
-    await screen.findByText("Meditate");
+    const meditateTitles = await screen.findAllByText("Meditate");
+    expect(
+      meditateTitles.some((el) => el.closest("article")),
+    ).toBe(true);
 
     // --- check in for today ---
     await userEvent.click(
@@ -114,10 +119,14 @@ describe("app smoke test", () => {
     await userEvent.click(cells[0]);
     expect(screen.getByRole("tooltip")).toBeInTheDocument();
 
-    // --- export ---
-    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    // --- export from the settings dialog ---
+    await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Export JSON" }),
+    );
     // The export must complete cleanly: no failure alert, no thrown error.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
     // --- delete ---
     vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -146,7 +155,10 @@ describe("app smoke test", () => {
     });
 
     try {
-      await userEvent.click(screen.getByRole("button", { name: "Export" }));
+      await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Export JSON" }),
+      );
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Could not export the backup file.",
       );

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { addDays, todayISO, formatLongDate } from "@/lib/dates";
@@ -18,6 +18,7 @@ const habit = (overrides: Partial<Habit> = {}): Habit => ({
   createdAt: overrides.createdAt ?? YESTERDAY,
   completions: overrides.completions ?? [],
   schedule: overrides.schedule ?? null,
+  notes: overrides.notes ?? null,
 });
 
 const v2Envelope = (habits: Habit[]): string =>
@@ -46,6 +47,20 @@ async function clickChip(namePattern: string | RegExp) {
   );
 }
 
+function statusFilter() {
+  return within(screen.getByRole("group", { name: "Filter by status" }));
+}
+
+function categoryFilter() {
+  return within(screen.getByRole("group", { name: "Filter by category" }));
+}
+
+/** Opens Settings and returns the Import JSON button inside it. */
+async function openImport() {
+  await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+  return screen.findByRole("button", { name: "Import JSON" });
+}
+
 function findTodayCell(container: HTMLElement): HTMLElement | null {
   const grids = container.querySelectorAll(".grid.grid-cols-7.gap-2");
   const cellGrid = grids[1];
@@ -53,6 +68,23 @@ function findTodayCell(container: HTMLElement): HTMLElement | null {
   return Array.from(cells ?? []).find((c) =>
     c.getAttribute("aria-label")?.includes("today"),
   ) as HTMLElement | null;
+}
+
+/** Habit names render both in cards and in the NotesTable, so scope to cards. */
+function cardTitles(): HTMLElement[] {
+  return Array.from(document.querySelectorAll('article [data-slot="card-title"]'));
+}
+
+/** True when a habit card titled `name` is present. */
+function cardHasName(name: string): boolean {
+  return cardTitles().some((el) => el.textContent === name);
+}
+
+/** The habit card article titled `name`. Throws when no such card exists. */
+function cardByName(name: string): HTMLElement {
+  const title = cardTitles().find((el) => el.textContent === name);
+  if (!title) throw new Error(`No habit card titled ${name}`);
+  return title.closest("article")!;
 }
 
 describe("HabitTracker integration (V2-10)", () => {
@@ -68,14 +100,14 @@ describe("HabitTracker integration (V2-10)", () => {
       const incoming = [habit({ id: "habit-2", name: "New" })];
       seedStore(existing);
 
-      const { container } = await renderTracker(existing);
+      await renderTracker(existing);
 
-      await userEvent.click(screen.getByRole("button", { name: "Import" }));
+      await openImport();
 
       const file = new File([v2Envelope(incoming)], "backup.json", {
         type: "application/json",
       });
-      const fileInput = container.querySelector(
+      const fileInput = document.querySelector(
         'input[type="file"]',
       ) as HTMLInputElement;
       Object.defineProperty(fileInput, "files", { value: [file] });
@@ -83,8 +115,8 @@ describe("HabitTracker integration (V2-10)", () => {
 
       await new Promise((r) => setTimeout(r, 0));
 
-      expect(screen.getByText("New")).toBeInTheDocument();
-      expect(screen.queryByText("Old")).not.toBeInTheDocument();
+      expect(cardHasName("New")).toBe(true);
+      expect(cardHasName("Old")).toBe(false);
 
       const stored = JSON.parse(
         window.localStorage.getItem(STORAGE_KEY) as string,
@@ -101,17 +133,14 @@ describe("HabitTracker integration (V2-10)", () => {
       const incoming = [habit({ id: "habit-2", name: "New" })];
       seedStore(existing);
 
-      const { container } = await renderTracker(existing);
+      await renderTracker(existing);
 
-      const importButton = screen.getByRole("button", {
-        name: "Import",
-      }) as HTMLButtonElement;
-      await userEvent.click(importButton);
+      await openImport();
 
       const file = new File([v2Envelope(incoming)], "backup.json", {
         type: "application/json",
       });
-      const fileInput = container.querySelector(
+      const fileInput = document.querySelector(
         'input[type="file"]',
       ) as HTMLInputElement;
       Object.defineProperty(fileInput, "files", { value: [file] });
@@ -119,8 +148,8 @@ describe("HabitTracker integration (V2-10)", () => {
 
       await new Promise((r) => setTimeout(r, 0));
 
-      expect(screen.getByText("Old")).toBeInTheDocument();
-      expect(screen.queryByText("New")).not.toBeInTheDocument();
+      expect(cardHasName("Old")).toBe(true);
+      expect(cardHasName("New")).toBe(false);
 
       const stored = JSON.parse(
         window.localStorage.getItem(STORAGE_KEY) as string,
@@ -134,17 +163,14 @@ describe("HabitTracker integration (V2-10)", () => {
       const existing = [habit({ id: "habit-1", name: "Old" })];
       seedStore(existing);
 
-      const { container } = await renderTracker(existing);
+      await renderTracker(existing);
 
-      const importButton = screen.getByRole("button", {
-        name: "Import",
-      }) as HTMLButtonElement;
-      await userEvent.click(importButton);
+      await openImport();
 
       const file = new File(["not json"], "bad.json", {
         type: "application/json",
       });
-      const fileInput = container.querySelector(
+      const fileInput = document.querySelector(
         'input[type="file"]',
       ) as HTMLInputElement;
       Object.defineProperty(fileInput, "files", { value: [file] });
@@ -152,9 +178,9 @@ describe("HabitTracker integration (V2-10)", () => {
 
       await new Promise((r) => setTimeout(r, 0));
 
-      const alert = container.querySelector('[role="alert"]');
+      const alert = document.querySelector('[role="alert"]');
       expect(alert?.textContent).toMatch(/unreadable/i);
-      expect(screen.getByText("Old")).toBeInTheDocument();
+      expect(cardHasName("Old")).toBe(true);
     });
 
     it("focus returns to Import button on success", async () => {
@@ -163,17 +189,14 @@ describe("HabitTracker integration (V2-10)", () => {
       const incoming = [habit({ id: "habit-2", name: "New" })];
       seedStore(existing);
 
-      const { container } = await renderTracker(existing);
+      await renderTracker(existing);
 
-      const importButton = screen.getByRole("button", {
-        name: "Import",
-      }) as HTMLButtonElement;
-      await userEvent.click(importButton);
+      const importButton = (await openImport()) as HTMLButtonElement;
 
       const file = new File([v2Envelope(incoming)], "backup.json", {
         type: "application/json",
       });
-      const fileInput = container.querySelector(
+      const fileInput = document.querySelector(
         'input[type="file"]',
       ) as HTMLInputElement;
       Object.defineProperty(fileInput, "files", { value: [file] });
@@ -204,7 +227,7 @@ describe("HabitTracker integration (V2-10)", () => {
         "0 of 2 habits done today",
       );
 
-      const runCard = screen.getByText("Run").closest("article");
+      const runCard = cardByName("Run");
       const toggleButton = runCard?.querySelector(
         'button[aria-label*="check in"]',
       );
@@ -225,7 +248,9 @@ describe("HabitTracker integration (V2-10)", () => {
       seedStore(doneHabits);
       await renderTracker(doneHabits);
 
-      await clickChip(/Not done today \(\d\)/);
+      await userEvent.click(
+        statusFilter().getByRole("button", { name: /^Pending/ }),
+      );
 
       await waitFor(() => {
         const progressbar = screen.getByRole("progressbar", {
@@ -247,18 +272,20 @@ describe("HabitTracker integration (V2-10)", () => {
       seedStore(habits);
       await renderTracker(habits);
 
-      expect(screen.getByText("Run")).toBeInTheDocument();
-      expect(screen.getByText("Code")).toBeInTheDocument();
+      expect(cardHasName("Run")).toBe(true);
+      expect(cardHasName("Code")).toBe(true);
 
-      await clickChip(/Work\(\d\)/);
+      await userEvent.click(
+        categoryFilter().getByRole("button", { name: /^Work/ }),
+      );
       await waitFor(() => {
-        expect(screen.getByText("Code")).toBeInTheDocument();
+        expect(cardHasName("Code")).toBe(true);
       });
       await waitFor(() => {
-        expect(screen.queryByText("Run")).not.toBeInTheDocument();
+        expect(cardHasName("Run")).toBe(false);
       });
       await waitFor(() => {
-        expect(screen.queryByText("Read")).not.toBeInTheDocument();
+        expect(cardHasName("Read")).toBe(false);
       });
     });
 
@@ -271,23 +298,27 @@ describe("HabitTracker integration (V2-10)", () => {
       seedStore(doneHabits);
       await renderTracker(doneHabits);
 
-      await clickChip(/Health\(\d\)/);
+      await userEvent.click(
+        categoryFilter().getByRole("button", { name: /^Health/ }),
+      );
       await waitFor(() => {
-        expect(screen.getByText("Run")).toBeInTheDocument();
+        expect(cardHasName("Run")).toBe(true);
       });
       await waitFor(() => {
-        expect(screen.getByText("Read")).toBeInTheDocument();
+        expect(cardHasName("Read")).toBe(true);
       });
       await waitFor(() => {
-        expect(screen.queryByText("Code")).not.toBeInTheDocument();
+        expect(cardHasName("Code")).toBe(false);
       });
 
-      await clickChip(/Done today \(\d\)/);
+      await userEvent.click(
+        statusFilter().getByRole("button", { name: /^Done/ }),
+      );
       await waitFor(() => {
-        expect(screen.getByText("Run")).toBeInTheDocument();
+        expect(cardHasName("Run")).toBe(true);
       });
       await waitFor(() => {
-        expect(screen.queryByText("Read")).not.toBeInTheDocument();
+        expect(cardHasName("Read")).toBe(false);
       });
     });
 
@@ -295,16 +326,20 @@ describe("HabitTracker integration (V2-10)", () => {
       seedStore(habits);
       await renderTracker(habits);
 
-      await clickChip(/Health\(\d\)/);
-      const healthChip = screen.getByRole("button", { name: /Health\(\d\)/ });
-      expect(healthChip.textContent).toMatch(/Health\(\d\)/);
+      await userEvent.click(
+        categoryFilter().getByRole("button", { name: /^Health/ }),
+      );
+      const healthChip = categoryFilter().getByRole("button", { name: /^Health/ });
+      expect(healthChip.textContent).toMatch(/Health\s*\d/);
 
-      await clickChip(/Done today \(\d\)/);
+      await userEvent.click(
+        statusFilter().getByRole("button", { name: /^Done/ }),
+      );
       await waitFor(() => {
-        const healthChipAgain = screen.getByRole("button", {
-          name: /Health\(\d\)/,
+        const healthChipAgain = categoryFilter().getByRole("button", {
+          name: /^Health/,
         });
-        expect(healthChipAgain.textContent).toMatch(/Health\(\d\)/);
+        expect(healthChipAgain.textContent).toMatch(/Health\s*\d/);
       });
     });
 
@@ -312,8 +347,12 @@ describe("HabitTracker integration (V2-10)", () => {
       seedStore(habits);
       await renderTracker(habits);
 
-      await clickChip(/Work\(\d\)/);
-      await clickChip(/Done today \(\d\)/);
+      await userEvent.click(
+        categoryFilter().getByRole("button", { name: /^Work/ }),
+      );
+      await userEvent.click(
+        statusFilter().getByRole("button", { name: /^Done/ }),
+      );
 
       await waitFor(() => {
         expect(
@@ -323,13 +362,13 @@ describe("HabitTracker integration (V2-10)", () => {
 
       await clickChip("Clear filters");
       await waitFor(() => {
-        expect(screen.getByText("Run")).toBeInTheDocument();
+        expect(cardHasName("Run")).toBe(true);
       });
       await waitFor(() => {
-        expect(screen.getByText("Read")).toBeInTheDocument();
+        expect(cardHasName("Read")).toBe(true);
       });
       await waitFor(() => {
-        expect(screen.getByText("Code")).toBeInTheDocument();
+        expect(cardHasName("Code")).toBe(true);
       });
     });
   });
@@ -341,8 +380,8 @@ describe("HabitTracker integration (V2-10)", () => {
       seedStore(existing);
 
       await renderTracker(existing);
-      expect(screen.getByText("Old")).toBeInTheDocument();
-      expect(screen.queryByText("New")).not.toBeInTheDocument();
+      expect(cardHasName("Old")).toBe(true);
+      expect(cardHasName("New")).toBe(false);
 
       window.localStorage.setItem(STORAGE_KEY, v2Envelope(incoming));
       act(() => {
@@ -354,8 +393,8 @@ describe("HabitTracker integration (V2-10)", () => {
         );
       });
 
-      expect(screen.getByText("New")).toBeInTheDocument();
-      expect(screen.queryByText("Old")).not.toBeInTheDocument();
+      expect(cardHasName("New")).toBe(true);
+      expect(cardHasName("Old")).toBe(false);
     });
   });
 

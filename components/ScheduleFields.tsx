@@ -1,7 +1,8 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { TimeInput } from "@/components/TimeInput";
+import { TimePicker } from "@/components/TimePicker";
+import { COLOR_CLASSES, type HabitColor } from "@/lib/colors";
 import { useSettings } from "@/lib/settings";
 import {
   WEEKDAY_ABBR,
@@ -22,8 +23,10 @@ type Props = {
   /** The schedule being edited; null when the habit has no time. */
   schedule: HabitSchedule | null;
   onScheduleChange: (schedule: HabitSchedule | null) => void;
-  /** Reports whether the typed time can be read, so saving can be held back. */
+  /** Reports whether the selected time can be read, so saving can be held back. */
   onTimeValidityChange?: (valid: boolean) => void;
+  /** The currently selected habit colour, used by active controls. */
+  accentColor: HabitColor;
 };
 
 /**
@@ -40,6 +43,7 @@ export function ScheduleFields({
   schedule,
   onScheduleChange,
   onTimeValidityChange,
+  accentColor,
 }: Props) {
   const { settings } = useSettings();
 
@@ -88,7 +92,8 @@ export function ScheduleFields({
           type="checkbox"
           checked={enabled}
           onChange={(event) => setEnabled(event.target.checked)}
-          className="size-4 accent-primary"
+          className="size-4"
+          style={{ accentColor: COLOR_CLASSES[accentColor].color }}
         />
         Set a start time
       </label>
@@ -96,13 +101,11 @@ export function ScheduleFields({
       {enabled && (
         <>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor={`${idPrefix}-time`} className="text-sm font-medium">
-              Start time
-            </label>
-            <TimeInput
+            <span className="text-sm font-medium">Start time</span>
+            <TimePicker
               id={`${idPrefix}-time`}
               value={time}
-              format={settings.timeFormat}
+              accentColor={COLOR_CLASSES[accentColor].color}
               onChange={(next) => onScheduleChange({ time: next, days })}
               onValidityChange={onTimeValidityChange}
             />
@@ -125,9 +128,13 @@ export function ScheduleFields({
                 onClick={() => onScheduleChange({ time, days: [] })}
                 className={cn(
                   "rounded-md",
-                  days.length === 0 &&
-                    "bg-primary text-primary-foreground hover:bg-primary/80",
+                  days.length === 0 && "text-zinc-950",
                 )}
+                style={
+                  days.length === 0
+                    ? { backgroundColor: COLOR_CLASSES[accentColor].color }
+                    : undefined
+                }
               >
                 Every day
               </Button>
@@ -145,9 +152,14 @@ export function ScheduleFields({
                     className={cn(
                       "rounded-md",
                       selected
-                        ? "bg-primary text-primary-foreground hover:bg-primary/80"
+                        ? "text-zinc-950"
                         : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800",
                     )}
+                    style={
+                      selected
+                        ? { backgroundColor: COLOR_CLASSES[accentColor].color }
+                        : undefined
+                    }
                   >
                     {abbr}
                   </Button>

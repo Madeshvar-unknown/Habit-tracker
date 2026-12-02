@@ -16,6 +16,7 @@ const habit: Habit = {
   createdAt: addDays(TODAY, -29),
   completions: [addDays(TODAY, -1), TODAY],
   schedule: null,
+  notes: null,
 };
 
 function renderHeatmap() {

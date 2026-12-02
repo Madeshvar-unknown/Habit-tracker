@@ -76,9 +76,8 @@ export function ThemeSwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="outline" size="sm" className="text-sm">
-            <Palette data-icon="inline-start" />
-            <span className="sr-only">Theme & accent</span>
+          <Button variant="outline" size="icon" aria-label="Theme & accent">
+            <Palette aria-hidden="true" />
           </Button>
         }
       />

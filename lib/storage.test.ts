@@ -18,6 +18,7 @@ const HABIT: Habit = {
   createdAt: "2026-01-01",
   completions: ["2026-01-02"],
   schedule: null,
+  notes: null,
 };
 
 function envelope(version: number, habits: unknown[]): string {
@@ -52,6 +53,7 @@ describe("parseEnvelope", () => {
           createdAt: "2026-01-01",
           completions: ["2026-01-02"],
           schedule: null,
+          notes: null,
         },
       ],
       skipped: 0,

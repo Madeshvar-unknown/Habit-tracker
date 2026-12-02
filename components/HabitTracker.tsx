@@ -8,14 +8,31 @@ import { formatLongDate, todayISO } from "@/lib/dates";
 import { nextColor, categoriesOf, filterHabits, type HabitFilter } from "@/lib/habits";
 import { useHabits, isCorruptionDismissed, markCorruptionDismissed } from "@/lib/useHabits";
 import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { TodayProgress } from "@/components/TodayProgress";
 import YearCalendar from "@/components/YearCalendar";
-import { BackupControls } from "@/components/BackupControls";
 import { HabitFilterBar } from "@/components/HabitFilterBar";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { ScheduledReminders } from "@/components/ScheduledReminders";
-import { Plus, Settings } from "lucide-react";
+import type { HabitColor } from "@/lib/colors";
+import { Plus, Settings, Sparkles } from "lucide-react";
+
+type Starter = { name: string; category: string; color: HabitColor };
+
+/** One-tap habits offered on the empty state, so a first check-in is a tap away. */
+const STARTERS: readonly Starter[] = [
+  { name: "Drink Water", category: "Health", color: "sky" },
+  { name: "Read 15m", category: "Mind", color: "violet" },
+  { name: "Workout", category: "Fitness", color: "emerald" },
+];
 
 export default function HabitTracker() {
   const router = useSafeRouter();
@@ -55,6 +72,18 @@ export default function HabitTracker() {
   const today = hydrated ? todayISO() : null;
 
   const visible = today === null ? [] : filterHabits(habits, filter, today);
+  const hasHabits = habits.length > 0;
+
+  function addStarter(starter: Starter) {
+    addHabit({
+      name: starter.name,
+      description: null,
+      category: starter.category,
+      color: starter.color,
+      schedule: null,
+      notes: null,
+    });
+  }
 
   return (
     <>
@@ -97,23 +126,23 @@ export default function HabitTracker() {
         </div>
       )}
 
-      <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+      <header className="mb-5 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">
             Habits
           </h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="truncate text-xs text-muted-foreground sm:text-sm">
             {today === null ? (
               <span
                 aria-hidden="true"
-                className="inline-block h-4 w-52 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800"
+                className="inline-block h-4 w-40 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800"
               />
             ) : (
               formatLongDate(today)
             )}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <div className="flex shrink-0 items-center gap-1.5">
           <ThemeSwitcher />
           <Button
             type="button"
@@ -124,20 +153,18 @@ export default function HabitTracker() {
           >
             <Settings aria-hidden="true" />
           </Button>
-          <Button
-            type="button"
-            onClick={() => setFormOpen(true)}
-            variant="outline"
-            className="w-full sm:w-auto"
-          >
-            <Plus data-icon="inline-start" />
-            New habit
-          </Button>
-          <BackupControls
-            habits={habits}
-            hydrated={hydrated}
-            today={today}
-          />
+          {hasHabits && (
+            <Button
+              type="button"
+              onClick={() => setFormOpen(true)}
+              aria-label="New habit"
+              size="sm"
+              className="rounded-full px-3"
+            >
+              <Plus data-icon="inline-start" />
+              New
+            </Button>
+          )}
         </div>
       </header>
 
@@ -145,18 +172,20 @@ export default function HabitTracker() {
         <>
           <TodayProgress habits={habits} today={today} />
 
-          {habits.length > 0 && (
-            <div className="mb-6">
-              <YearCalendar habits={habits} today={today} />
-            </div>
-          )}
+          {hasHabits && (
+            <>
+              <div className="mb-6">
+                <YearCalendar habits={habits} today={today} />
+              </div>
 
-          <HabitFilterBar
-            habits={habits}
-            today={today}
-            filter={filter}
-            onFilterChange={setFilter}
-          />
+              <HabitFilterBar
+                habits={habits}
+                today={today}
+                filter={filter}
+                onFilterChange={setFilter}
+              />
+            </>
+          )}
         </>
       )}
 
@@ -177,11 +206,14 @@ export default function HabitTracker() {
           <ListSkeleton />
         ) : visible.length === 0 ? (
           habits.length === 0 ? (
-            <EmptyState onAdd={() => setFormOpen(true)} />
+            <EmptyState
+              onAdd={() => setFormOpen(true)}
+              onQuickAdd={addStarter}
+            />
           ) : (
-            <section className="rounded-2xl border border-dashed border-zinc-300 bg-white/60 px-6 py-16 text-center md:col-span-2 xl:col-span-3 dark:border-zinc-700 dark:bg-zinc-900/40">
+            <section className="col-span-full rounded-2xl border border-dashed border-border bg-card/40 px-6 py-16 text-center">
               <h2 className="text-lg font-medium">No habits match these filters</h2>
-              <p className="mx-auto mt-2 max-w-sm text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
                 Adjust the category or status filter to see your habits.
               </p>
               <Button
@@ -247,26 +279,54 @@ export default function HabitTracker() {
       <SettingsDialog
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
+        habits={habits}
+        hydrated={hydrated}
+        today={today}
       />
     </>
   );
 }
 
-function EmptyState({ onAdd }: { onAdd: () => void }) {
+function EmptyState({
+  onAdd,
+  onQuickAdd,
+}: {
+  onAdd: () => void;
+  onQuickAdd: (starter: Starter) => void;
+}) {
   return (
-    <section className="rounded-2xl border border-dashed border-zinc-300 bg-white/60 px-6 py-16 text-center md:col-span-2 xl:col-span-3 dark:border-zinc-700 dark:bg-zinc-900/40">
-      <h2 className="text-lg font-medium">No habits yet</h2>
-      <p className="mx-auto mt-2 max-w-sm text-sm text-zinc-500 dark:text-zinc-400">
-        Habits you add will show up here with their streak and the last 30 days
-        of progress.
-      </p>
-      <Button
-        onClick={onAdd}
-        className="mt-6"
-      >
-        Add your first habit
-      </Button>
-    </section>
+    <Empty className="col-span-full rounded-2xl border border-dashed border-border bg-card/40 px-6 py-16">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Sparkles aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle className="text-lg">No habits yet</EmptyTitle>
+        <EmptyDescription>
+          Habits you add show up here with their streak and the last 30 days of
+          progress.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button onClick={onAdd} className="w-full sm:w-auto">
+          <Plus data-icon="inline-start" />
+          Add your first habit
+        </Button>
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+          {STARTERS.map((starter) => (
+            <Button
+              key={starter.name}
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onQuickAdd(starter)}
+            >
+              <Plus data-icon="inline-start" />
+              {starter.name}
+            </Button>
+          ))}
+        </div>
+      </EmptyContent>
+    </Empty>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   downloadBackup,
@@ -29,6 +29,7 @@ export function BackupControls({
   const { replaceHabits } = useHabits();
   const fileInput = useRef<HTMLInputElement>(null);
   const importButton = useRef<HTMLButtonElement>(null);
+  const refocusAfterImport = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
@@ -51,8 +52,17 @@ export function BackupControls({
   }, []);
 
   const focusImport = useCallback(() => {
+    // The button is disabled while an import runs, so focus can only be
+    // moved back once that finishes; the effect below does it then.
+    refocusAfterImport.current = true;
     importButton.current?.focus();
   }, []);
+
+  useEffect(() => {
+    if (importing || !refocusAfterImport.current) return;
+    refocusAfterImport.current = false;
+    importButton.current?.focus();
+  }, [importing]);
 
   const handleFileChange = useCallback(
     async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -108,34 +118,36 @@ export function BackupControls({
   const disabled = !hydrated;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-      <Button
-        onClick={handleExport}
-        disabled={disabled}
-        variant="outline"
-        className="text-sm w-full sm:w-auto"
-      >
-        <Download data-icon="inline-start" />
-        Export
-      </Button>
-      <Button
-        ref={importButton}
-        onClick={handleImportClick}
-        disabled={disabled || importing}
-        variant="outline"
-        className="text-sm w-full sm:w-auto"
-      >
-        <Upload data-icon="inline-start" />
-        Import
-      </Button>
-      <input
-        ref={fileInput}
-        type="file"
-        accept="application/json,.json"
-        onChange={handleFileChange}
-        className="sr-only"
-        disabled={disabled}
-      />
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          onClick={handleExport}
+          disabled={disabled}
+          variant="outline"
+          className="text-sm"
+        >
+          <Download data-icon="inline-start" />
+          Export JSON
+        </Button>
+        <Button
+          ref={importButton}
+          onClick={handleImportClick}
+          disabled={disabled || importing}
+          variant="outline"
+          className="text-sm"
+        >
+          <Upload data-icon="inline-start" />
+          Import JSON
+        </Button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="application/json,.json"
+          onChange={handleFileChange}
+          className="sr-only"
+          disabled={disabled}
+        />
+      </div>
       {error && (
         <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">
           {error}

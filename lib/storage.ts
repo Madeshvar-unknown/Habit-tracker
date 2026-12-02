@@ -6,6 +6,7 @@ import {
   nameError,
   normalizeCategory,
   normalizeDescription,
+  normalizeNotes,
 } from "@/lib/habits";
 import { formatClockTime, normalizedDays, parseClockTime } from "@/lib/schedule";
 import type { Habit, HabitSchedule, StoredEnvelope } from "@/lib/types";
@@ -69,6 +70,11 @@ function parseHabit(value: unknown, version: 1 | 2 | 3): Habit | null {
       ? normalizeDescription(value.description)
       : null;
 
+  const notes =
+    typeof value.notes === "string"
+      ? normalizeNotes(value.notes)
+      : null;
+
   const rawCompletions = Array.isArray(value.completions)
     ? value.completions
     : [];
@@ -89,6 +95,7 @@ function parseHabit(value: unknown, version: 1 | 2 | 3): Habit | null {
     createdAt,
     completions,
     schedule: parseSchedule(value.schedule),
+    notes,
   };
 }
 

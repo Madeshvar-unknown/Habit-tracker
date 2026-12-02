@@ -7,8 +7,10 @@ import {
   CATEGORY_MAX,
   DESCRIPTION_MAX,
   NAME_MAX,
+  NOTES_MAX,
   categoryError,
   nameError,
+  notesError,
   normalizeHabitInput,
 } from "@/lib/habits";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -71,7 +73,7 @@ export default function HabitFormDialog({
           ref={dialogRef}
           aria-labelledby="habit-form-title"
           aria-describedby="habit-form-desc"
-          className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-xl backdrop:bg-zinc-950/40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+          className="m-auto w-[min(28rem,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-xl backdrop:bg-zinc-950/40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
         >
           <HabitForm
             defaultColor={isEdit && initialHabit ? initialHabit.color : defaultColor}
@@ -117,6 +119,11 @@ function HabitForm({
   const [schedule, setSchedule] = useState<HabitSchedule | null>(
     isEdit && initialHabit ? initialHabit.schedule : null,
   );
+  const [notes, setNotes] = useState(
+    isEdit && initialHabit && initialHabit.notes !== null
+      ? initialHabit.notes
+      : "",
+  );
   const [timeValid, setTimeValid] = useState(true);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [nameTouched, setNameTouched] = useState(false);
@@ -125,6 +132,7 @@ function HabitForm({
 
   const error = nameError(name);
   const categoryErrorMessage = categoryTouched ? categoryError(category) : null;
+  const notesErrorMessage = notesError(notes);
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -143,6 +151,7 @@ function HabitForm({
       );
       return;
     }
+    if (notesErrorMessage !== null) return;
     setScheduleError(null);
 
     const input = normalizeHabitInput({
@@ -151,6 +160,7 @@ function HabitForm({
       category,
       color,
       schedule,
+      notes,
     });
 
     if (isEdit && onEdit) {
@@ -217,6 +227,40 @@ function HabitForm({
         />
         <p id={`${idPrefix}-description-hint`} className="sr-only">
           Up to {DESCRIPTION_MAX} characters.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor={`${idPrefix}-notes`}
+          className="text-sm font-medium"
+        >
+          Notes{" "}
+          <span className="font-normal text-zinc-500">(optional)</span>
+        </label>
+        <textarea
+          id={`${idPrefix}-notes`}
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+          maxLength={NOTES_MAX}
+          className="h-24 w-full min-w-0 rounded-lg border border-zinc-300 bg-transparent px-2.5 py-1.5 text-base transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800/50 dark:text-zinc-100 dark:focus-visible:border-ring dark:focus-visible:ring-ring/50"
+          aria-invalid={notesErrorMessage !== null}
+          aria-describedby={
+            notesErrorMessage !== null ? `${idPrefix}-notes-error` : `${idPrefix}-notes-hint`
+          }
+          placeholder="Jot down anything you want to remember about this habit"
+        />
+        {notesErrorMessage !== null && (
+          <p
+            id={`${idPrefix}-notes-error`}
+            role="alert"
+            className="text-sm text-rose-600 dark:text-rose-400"
+          >
+            {notesErrorMessage}
+          </p>
+        )}
+        <p id={`${idPrefix}-notes-hint`} className="sr-only">
+          Optional. Up to {NOTES_MAX} characters.
         </p>
       </div>
 
@@ -288,6 +332,7 @@ function HabitForm({
         habits={habits ?? []}
         habitId={initialHabit?.id}
         schedule={schedule}
+        accentColor={color}
         onScheduleChange={setSchedule}
         onTimeValidityChange={setTimeValid}
       />
@@ -311,6 +356,8 @@ function HabitForm({
           type="submit"
           disabled={error !== null}
           aria-label={submitSuccess || "Save habit"}
+          className="text-zinc-950"
+          style={{ backgroundColor: COLOR_CLASSES[color].color }}
         >
           Save habit
         </Button>
