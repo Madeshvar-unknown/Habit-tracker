@@ -10,6 +10,8 @@ import {
   type HeatmapCellStatus,
 } from "@/lib/habits";
 import { COLOR_CLASSES, type HabitColor } from "@/lib/colors";
+import { onPunch, punchTargetKey } from "@/lib/punch";
+import { punchCell } from "@/components/PunchMark";
 import type { Habit } from "@/lib/types";
 
 type HeatmapCellProps = {
@@ -19,6 +21,8 @@ type HeatmapCellProps = {
   active: boolean;
   tooltipId: string | undefined;
   index: number;
+  /** Where the ink mark lands when this day is punched. */
+  punchTarget?: string;
   onEnter: () => void;
   onLeave: () => void;
   onFocus: () => void;
@@ -28,9 +32,14 @@ type HeatmapCellProps = {
 };
 
 function getHabitClassName(color?: HabitColor): string {
-  return color ? COLOR_CLASSES[color].fill : "bg-zinc-100 dark:bg-zinc-800";
+  return color ? COLOR_CLASSES[color].fill : "bg-muted";
 }
 
+/**
+ * One day, punched or not. A punched day carries the habit's ink; a missed
+ * day is an empty slot in the card stock; today is outlined, because it is
+ * the day still being punched.
+ */
 function HeatmapCell({
   date,
   color,
@@ -38,6 +47,7 @@ function HeatmapCell({
   active,
   tooltipId,
   index,
+  punchTarget,
   onEnter,
   onLeave,
   onFocus,
@@ -52,7 +62,6 @@ function HeatmapCell({
     <button
       key={date}
       type="button"
-      role="gridcell"
       aria-label={ariaLabel}
       aria-describedby={active ? tooltipId : undefined}
       tabIndex={tabIndex}
@@ -65,26 +74,27 @@ function HeatmapCell({
         // `aspect-square` gives the cell an intrinsic height. `h-full` cannot:
         // the grid rows are auto-sized, so a percentage height resolves against
         // an indefinite area and the row collapses to the cell's borders.
-        "aspect-square w-full rounded-sm transition-all duration-200 motion-reduce:transition-none border border-transparent transform hover:scale-[1.08] active:scale-95",
+        "aspect-square w-full rounded-[3px] border transition-[box-shadow,background-color,border-color] duration-200 motion-reduce:transition-none",
+        "hover:shadow-[inset_0_0_0_1.5px_var(--foreground)] focus-visible:shadow-[inset_0_0_0_1.5px_var(--foreground)]",
         isBefore
-          ? "bg-zinc-200/50 dark:bg-zinc-800/50 border-zinc-300/50"
+          ? "border-transparent bg-transparent"
           : status === "today-done"
             ? cn(
-                "ring-2 ring-zinc-900 dark:ring-white shadow-sm",
+                "border-transparent shadow-[inset_0_0_0_2px_var(--foreground)]",
                 getHabitClassName(color),
               )
             : status === "today-pending"
               ? cn(
-                  "border-2 border-zinc-300 dark:border-zinc-600 hover:border-zinc-400 dark:hover:border-zinc-500",
-                  "bg-zinc-100 dark:bg-zinc-800",
+                  "border-2 border-dashed border-foreground/45 bg-muted/50",
                 )
               : status === "done"
-                ? cn(getHabitClassName(color), "hover:opacity-90")
-                : "bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700",
+                ? cn("border-transparent", getHabitClassName(color))
+                : "border-transparent bg-muted",
       )}
       disabled={false}
       data-cell-index={String(index)}
       data-status={status}
+      data-punch-target={punchTarget}
     />
   );
 }
@@ -207,6 +217,19 @@ export default function Heatmap({
     };
   }, [hideTooltip]);
 
+  // The day that was punched answers with a dip.
+  useEffect(
+    () =>
+      onPunch((event) => {
+        if (event.habitId !== habit.id || event.date !== today) return;
+        const cell = gridRef.current?.querySelector<HTMLElement>(
+          `[data-punch-target="${punchTargetKey(event.habitId, event.date)}"]`,
+        );
+        punchCell(cell);
+      }),
+    [habit.id, today],
+  );
+
   const active = activeDate !== null;
   const done = habit.completions.includes(activeDate ?? "");
   const status = activeDate
@@ -217,7 +240,7 @@ export default function Heatmap({
     <div
       id={tooltipId}
       role="tooltip"
-      className="absolute z-50 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-900 shadow-lg dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 motion-reduce:transition-none"
+      className="absolute z-50 rounded-[3px] border border-border bg-popover px-2.5 py-1.5 font-mono text-xs text-popover-foreground motion-reduce:transition-none"
       style={{
         left: tooltipPos.x,
         top: tooltipPos.y,
@@ -233,10 +256,10 @@ export default function Heatmap({
             return (
               <span
                 aria-hidden="true"
-                className="h-2 w-2 rounded-full"
+                className="h-2 w-2 rounded-[1px]"
                 style={{
                   backgroundColor:
-                    COLOR_CLASSES[habit.color]?.color ?? "text-zinc-500",
+                    COLOR_CLASSES[habit.color]?.color ?? "currentColor",
                 }}
               />
             );
@@ -244,9 +267,11 @@ export default function Heatmap({
           return null;
         })()}
         <span>{formatLongDate(activeDate)}</span>
-        <span className="text-zinc-500 dark:text-zinc-400">—</span>
+        <span className="text-muted-foreground" aria-hidden="true">
+          ·
+        </span>
         <span>
-          {heatmapCellStatusText(status, activeDate).split(" — ").slice(1).join(" — ")}
+          {heatmapCellStatusText(status, activeDate).split(": ").slice(1).join(": ")}
         </span>
       </div>
     </div>
@@ -255,19 +280,23 @@ export default function Heatmap({
   return (
     <div
       ref={gridRef}
+      role="group"
       aria-labelledby={id + "-title"}
       className="relative space-y-2"
     >
-      <h3 id={id + "-title"} className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+      <h3
+        id={id + "-title"}
+        className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase"
+      >
         30-day heatmap
       </h3>
       <div aria-hidden="true" className="w-full max-w-full grid grid-cols-7 gap-2">
         {[0, 1, 2, 3, 4, 5, 6].map((column) => (
           <div
             key={column}
-            className="text-center text-xs text-zinc-500 dark:text-zinc-400"
+            className="text-center font-mono text-[10px] tracking-[0.08em] text-muted-foreground"
           >
-            {formatWeekdayInitial(addDays(windowStart, column))}
+            {formatWeekdayInitial(days[column])}
           </div>
         ))}
       </div>
@@ -298,6 +327,9 @@ export default function Heatmap({
               active={active && activeDate === date}
               tooltipId={active ? tooltipId : undefined}
               index={index}
+              punchTarget={
+                date === today ? punchTargetKey(habit.id, date) : undefined
+              }
               onEnter={() => {
                 const cell = gridRef.current?.querySelector(
                   `[data-cell-index="${index}"]`,

@@ -25,6 +25,26 @@ function renderCard(h: Habit) {
   return render(<HabitCard habit={h} today={TODAY} onToggleToday={() => {}} />);
 }
 
+describe("HabitCard schedule timing", () => {
+  it("hides the timing row when schedule.time is only `<br>` markup", () => {
+    renderCard(habit({ schedule: { time: "<br>", days: [] } }));
+
+    expect(screen.queryByText(/7:30|19:30/)).toBeNull();
+  });
+
+  it("hides the timing row when schedule.time is `<br/>` and `<br />`", () => {
+    renderCard(habit({ schedule: { time: "<br/>  <br />", days: [] } }));
+
+    expect(screen.queryByText(/7:30|19:30/)).toBeNull();
+  });
+
+  it("renders the timing row when schedule.time is a valid clock time", () => {
+    renderCard(habit({ schedule: { time: "07:30", days: [] } }));
+
+    expect(screen.getByText("7:30 AM")).toBeInTheDocument();
+  });
+});
+
 describe("HabitCard check-in button", () => {
   it("renders the toggle as a pill that fits its icon and label", () => {
     renderCard(habit());

@@ -108,6 +108,47 @@ describe("parseEnvelope", () => {
     expect(result.skipped).toBe(0);
   });
 
+  it.each(["<br>", "<br/>", "<br />", "  <br>  "])(
+    "drops schedule time that is only HTML markup: %s",
+    (rawTime) => {
+      const raw = envelope(3, [
+        { ...HABIT, schedule: { time: rawTime, days: [1] } },
+      ]);
+
+      const result = parseEnvelope(raw);
+      expect(result.habits[0].schedule).toBeNull();
+      expect(result.skipped).toBe(0);
+    },
+  );
+
+  it.each([
+    ["07:30<br>", "07:30"],
+    ["<strong>07:30</strong>", "07:30"],
+  ])(
+    "keeps a valid schedule time after stripping HTML: %s",
+    (rawTime, expectedTime) => {
+      const raw = envelope(3, [
+        { ...HABIT, schedule: { time: rawTime, days: [1] } },
+      ]);
+
+      const result = parseEnvelope(raw);
+      expect(result.habits[0].schedule).toEqual({
+        time: expectedTime,
+        days: [1],
+      });
+      expect(result.skipped).toBe(0);
+    },
+  );
+
+  it("strips HTML tags from notes on load", () => {
+    const raw = envelope(3, [
+      { ...HABIT, notes: "Line one<br>Line two<br/>Done" },
+    ]);
+
+    const result = parseEnvelope(raw);
+    expect(result.habits[0].notes).toBe("Line oneLine twoDone");
+  });
+
   it.each([
     ["invalid JSON", "not json"],
     ["a non-object", JSON.stringify(null)],

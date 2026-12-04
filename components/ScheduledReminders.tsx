@@ -7,6 +7,7 @@ import {
   type HabitReminder,
 } from "@/lib/notifications";
 import { formatScheduleDays, formatTime, parseClockTime } from "@/lib/schedule";
+import { sanitizeHtml } from "@/lib/storage";
 import { useSettings } from "@/lib/settings";
 import type { Habit } from "@/lib/types";
 import { BellRing, X } from "lucide-react";
@@ -52,9 +53,10 @@ export function ScheduledReminders({ habits }: Props) {
 
   if (banner === null) return null;
 
-  const minutes = parseClockTime(banner.schedule.time);
+  const cleanTime = sanitizeHtml(banner.schedule.time);
+  const minutes = parseClockTime(cleanTime);
   const time =
-    minutes === null ? banner.schedule.time : formatTime(minutes, settings.timeFormat);
+    minutes === null ? cleanTime : formatTime(minutes, settings.timeFormat);
 
   return (
     <div

@@ -1,8 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import Heatmap from "@/components/Heatmap";
 import HabitCard from "@/components/HabitCard";
-import { todayISO, addDays } from "@/lib/dates";
+import { todayISO, addDays, formatWeekdayInitial } from "@/lib/dates";
 import type { Habit } from "@/lib/types";
 
 const TODAY = todayISO();
@@ -40,12 +40,21 @@ function backgroundTokens(el: Element): string[] {
  * jsdom does no layout, so these assert the structural rules that make the
  * heatmap render correctly. The geometry itself was verified in a real
  * browser: the cells are squares and the weekday headers line up with them.
+ *
+ * The cells are plain buttons in a labelled group. They used to carry
+ * `role="gridcell"` without a grid/row parent, which axe reports as a
+ * critical `aria-required-parent` violation.
  */
+function heatmapCells(): HTMLElement[] {
+  const group = screen.getByRole("group", { name: "30-day heatmap" });
+  return within(group).getAllByRole("button");
+}
+
 describe("Heatmap cells", () => {
   it("gives every cell an intrinsic height", () => {
     renderHeatmap();
 
-    const cells = screen.getAllByRole("gridcell");
+    const cells = heatmapCells();
     expect(cells.length).toBe(30);
 
     for (const cell of cells) {
@@ -59,10 +68,10 @@ describe("Heatmap cells", () => {
   it("keeps the empty cells distinct from the completed ones", () => {
     renderHeatmap();
 
-    const missed = screen.getAllByRole("gridcell").filter(
+    const missed = heatmapCells().filter(
       (c) => c.getAttribute("data-status") === "missed",
     );
-    const done = screen.getAllByRole("gridcell").filter(
+    const done = heatmapCells().filter(
       (c) => c.getAttribute("data-status") === "done",
     );
 
@@ -89,13 +98,56 @@ describe("Heatmap cells", () => {
     expect(card).not.toBeNull();
 
     const cardTokens = backgroundTokens(card as Element);
-    const missed = screen
-      .getAllByRole("gridcell")
-      .find((c) => c.getAttribute("data-status") === "missed");
+    const missed = heatmapCells().find(
+      (c) => c.getAttribute("data-status") === "missed",
+    );
     const missedTokens = backgroundTokens(missed as Element);
 
     // Sharing a background token with the card made empty cells invisible.
     const shared = cardTokens.filter((t) => missedTokens.includes(t));
     expect(shared).toEqual([]);
+  });
+
+  it("aligns each weekday header with the day directly below it", () => {
+    renderHeatmap();
+
+    // The header row is the first grid-cols-7 grid inside the heatmap group.
+    const group = screen.getByRole("group", { name: "30-day heatmap" });
+    const headerRow = group.querySelector(
+      'div[aria-hidden="true"].grid.grid-cols-7.gap-2',
+    );
+    expect(headerRow).not.toBeNull();
+
+    const headers = Array.from(headerRow!.children).map(
+      (child) => child.textContent,
+    );
+
+    // Exactly 7 headers, one per column.
+    expect(headers).toHaveLength(7);
+
+    // Each header's initial matches the weekday of the day in that column.
+    for (let column = 0; column < 7; column += 1) {
+      const date = addDays(addDays(TODAY, -29), column);
+      expect(headers[column]).toBe(formatWeekdayInitial(date));
+    }
+  });
+
+  it("renders all 30 cells inside a HabitCard", () => {
+    render(
+      <HabitCard
+        habit={habit}
+        today={TODAY}
+        onToggleToday={() => {}}
+      />,
+    );
+
+    const cells = heatmapCells();
+    expect(cells.length).toBe(30);
+
+    // Every cell is a focusable button with intrinsic height, none clipped.
+    for (const cell of cells) {
+      expect(cell).not.toHaveAttribute("disabled");
+      expect(cell.className).toContain("aspect-square");
+    }
   });
 });

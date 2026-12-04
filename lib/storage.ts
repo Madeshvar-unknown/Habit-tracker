@@ -11,6 +11,12 @@ import {
 import { formatClockTime, normalizedDays, parseClockTime } from "@/lib/schedule";
 import type { Habit, HabitSchedule, StoredEnvelope } from "@/lib/types";
 
+/** Strips HTML tags (`<br>`, `<br/>`, `<br />`, `<strong>`, …) from untrusted
+ *  text so literal markup can never leak into a rendered card. */
+export function sanitizeHtml(value: string): string {
+  return value.replace(/<[^>]*>/g, "").trim();
+}
+
 export const STORAGE_KEY = "habit-tracker.v1";
 export const CORRUPT_STORAGE_KEY = "habit-tracker.v1.corrupt";
 
@@ -28,7 +34,8 @@ function parseSchedule(value: unknown): HabitSchedule | null {
   const { time, days } = value;
   if (typeof time !== "string") return null;
 
-  const minutes = parseClockTime(time);
+  const cleanTime = sanitizeHtml(time);
+  const minutes = parseClockTime(cleanTime);
   if (minutes === null) return null;
 
   const repeated = Array.isArray(days)
@@ -72,7 +79,7 @@ function parseHabit(value: unknown, version: 1 | 2 | 3): Habit | null {
 
   const notes =
     typeof value.notes === "string"
-      ? normalizeNotes(value.notes)
+      ? normalizeNotes(sanitizeHtml(value.notes))
       : null;
 
   const rawCompletions = Array.isArray(value.completions)
