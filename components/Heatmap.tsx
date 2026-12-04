@@ -74,7 +74,10 @@ function HeatmapCell({
         // `aspect-square` gives the cell an intrinsic height. `h-full` cannot:
         // the grid rows are auto-sized, so a percentage height resolves against
         // an indefinite area and the row collapses to the cell's borders.
-        "aspect-square w-full rounded-[3px] border transition-[box-shadow,background-color,border-color] duration-200 motion-reduce:transition-none",
+        "aspect-square w-full rounded-[3px] transition-[box-shadow,background-color,border-color,scale] duration-200 motion-reduce:transition-none",
+        // Every square breathes faintly at rest: the punch card is never
+        // entirely still, but the motion is slow and slight.
+        status !== "before" && "heatmap-idle",
         "hover:shadow-[inset_0_0_0_1.5px_var(--foreground)] focus-visible:shadow-[inset_0_0_0_1.5px_var(--foreground)]",
         isBefore
           ? "border-transparent bg-transparent"
@@ -88,8 +91,8 @@ function HeatmapCell({
                   "border-2 border-dashed border-foreground/45 bg-muted/50",
                 )
               : status === "done"
-                ? cn("border-transparent", getHabitClassName(color))
-                : "border-transparent bg-muted",
+                ? cn(getHabitClassName(color))
+                : "bg-muted",
       )}
       disabled={false}
       data-cell-index={String(index)}
@@ -281,20 +284,14 @@ export default function Heatmap({
     <div
       ref={gridRef}
       role="group"
-      aria-labelledby={id + "-title"}
+      aria-label="30-day heatmap"
       className="relative space-y-2"
     >
-      <h3
-        id={id + "-title"}
-        className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase"
-      >
-        30-day heatmap
-      </h3>
       <div aria-hidden="true" className="w-full max-w-full grid grid-cols-7 gap-2">
         {[0, 1, 2, 3, 4, 5, 6].map((column) => (
           <div
             key={column}
-            className="text-center font-mono text-[10px] tracking-[0.08em] text-muted-foreground"
+            className="text-center font-mono text-[10px] tracking-[0.1em] text-muted-foreground/60"
           >
             {formatWeekdayInitial(days[column])}
           </div>

@@ -20,6 +20,10 @@
 :root {
   color-scheme: light;
 
+  /* One easing family for the whole app. */
+  --ease-press: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-punch: cubic-bezier(0.16, 1, 0.3, 1);
+
   /* Habit palette — the single source of truth. `bg-habit-*` utilities and
      COLOR_CLASSES in lib/colors.ts both resolve through these. */
   --habit-sky: #0ea5e9;
@@ -30,30 +34,38 @@
   --habit-teal: #14b8a6;
   --habit-orange: #f97316;
   --habit-fuchsia: #d946ef;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
+
+  /* Paper and ink. Light mode is card stock on a desk. */
+  --background: #efeee8;
+  --foreground: #191a15;
+  --card: #faf9f4;
+  /* The printed band: the strip today's punch card carries its fields on. It
+     follows the theme, so it is paper and ink in light mode and carbon and
+     chalk in dark mode. */
+  --band: #faf9f4;
+  --band-foreground: #191a15;
+  --band-muted: #5e5f55;
+  --card-foreground: #191a15;
+  --popover: #faf9f4;
+  --popover-foreground: #191a15;
   --primary: #10b981;
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --primary-foreground: #08201a;
+  --secondary: #e7e5da;
+  --secondary-foreground: #191a15;
+  --muted: #e7e5da;
+  --muted-foreground: #5e5f55;
+  --accent: #e7e5da;
+  --accent-foreground: #191a15;
+  --destructive: #b4241c;
+  --border: #d7d5c9;
+  --input: #cfcdc0;
   --ring: #34d399;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -63,13 +75,14 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
 
-  /* Year calendar. The empty day and the four completion levels are mixed
-     from `--primary`, so the whole scale follows the chosen accent colour. */
-  --calendar-empty: oklch(0.922 0 0);
-  --calendar-before: oklch(0.955 0 0);
+  /* The punched card. `--calendar-empty` is an unpunched square; the four
+     levels are mixed from `--primary`, so the whole scale follows the chosen
+     ink. */
+  --calendar-empty: #e4e2d6;
+  --calendar-before: #eceade;
   --calendar-level-1: color-mix(
     in oklab,
-    var(--primary) 25%,
+    var(--primary) 22%,
     var(--calendar-empty)
   );
   --calendar-level-2: color-mix(
@@ -79,14 +92,15 @@
   );
   --calendar-level-3: color-mix(
     in oklab,
-    var(--primary) 68%,
+    var(--primary) 70%,
     var(--calendar-empty)
   );
   --calendar-level-4: var(--primary);
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
   --color-habit-sky: var(--habit-sky);
   --color-habit-emerald: var(--habit-emerald);
   --color-habit-amber: var(--habit-amber);
@@ -95,7 +109,7 @@
   --color-habit-teal: var(--habit-teal);
   --color-habit-orange: var(--habit-orange);
   --color-habit-fuchsia: var(--habit-fuchsia);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-plex-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -125,6 +139,9 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-band-foreground: var(--band-foreground);
+  --color-band-muted: var(--band-muted);
+  --color-band: var(--band);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --radius-sm: calc(var(--radius) * 0.6);
@@ -141,23 +158,26 @@
    classes before paint. `color-scheme` tells the UA which to render. */
 .dark {
   color-scheme: dark;
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
+  --background: #141510;
+  --foreground: #edede3;
+  --card: #1c1d17;
+  --band: #262820;
+  --band-foreground: #edede3;
+  --band-muted: #98998c;
+  --card-foreground: #edede3;
+  --popover: #1c1d17;
+  --popover-foreground: #edede3;
   --primary: #10b981;
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
+  --primary-foreground: #06201a;
+  --secondary: #262720;
+  --secondary-foreground: #edede3;
+  --muted: #262720;
+  --muted-foreground: #9c9d90;
+  --accent: #262720;
+  --accent-foreground: #edede3;
+  --destructive: #f0776a;
+  --border: #303128;
+  --input: #3b3c31;
   --ring: #34d399;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -175,38 +195,229 @@
 
   /* The calendar's neutral day is a shade above the card so an empty day is
      still visible in dark mode. */
-  --calendar-empty: oklch(0.269 0 0);
-  --calendar-before: oklch(0.235 0 0);
+  --calendar-empty: #262720;
+  --calendar-before: #20211b;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-    /* Layered atmospheric background: subtle radial glow at the top over
-       the canvas, keeping the surface readable. */
-    background-image: radial-gradient(
-      circle at 50% 0%,
-      oklch(from var(--primary) h c l / 12%) 0%,
-      transparent 40%
-    ),
-    radial-gradient(
-      circle at 80% -10%,
-      oklch(from var(--ring) h c l / 8%) 0%,
-      transparent 35%
-    );
-    background-attachment: fixed;
-  }
   html {
     @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground;
+    /* Flat card stock. The page is a printed form, so the texture lives in
+       the rules and squares, not in a wash of colour. */
   }
 
-  /* Elevated, tinted glass surface with a crisp subtle border.
-     Intentionally sets no background-color so it layers over surface
-     utilities without overriding them. */
-  .glass {
-    @apply border border-border/60 backdrop-blur-md shadow-sm;
+  /* One focus treatment for the whole app: a two pixel square ring in the
+     current ink, always visible, never a glow. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 30%, transparent);
+  }
+
+  /* The scrollbar is part of the printed frame: a thin ink rule. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+}
+
+@layer components {
+  /* The ruled sheet: the notes page is a form, so it carries the same
+     horizontal rules a printed form does. */
+  .ruled-sheet {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0 27px,
+      color-mix(in oklab, var(--foreground) 9%, transparent) 27px 28px
+    );
+    background-position: 0 12px;
+  }
+
+  /* The live column on the year card. Today is the only day still being
+     punched, so its week keeps breathing. */
+  .card-live-column {
+    background: color-mix(in oklab, var(--primary) 16%, transparent);
+    animation: card-breathe 4s ease-in-out infinite;
+  }
+  @keyframes card-breathe {
+    0%,
+    100% {
+      opacity: 0.5;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card-live-column {
+      animation: none;
+      opacity: 0.85;
+    }
+  }
+
+  /* The press: a control sinks a hair when it is ready and goes in further
+     when it is struck. Every button in the app answers this way. */
+  .press {
+    transition:
+      transform 160ms var(--ease-press),
+      background-color 160ms var(--ease-press),
+      border-color 160ms var(--ease-press),
+      color 160ms var(--ease-press),
+      box-shadow 160ms var(--ease-press);
+  }
+  @media (hover: hover) {
+    .press:hover {
+      transform: translateY(1px);
+    }
+  }
+  .press:active {
+    transform: translateY(1px) scale(0.98);
+  }
+
+  /* The drawn rule: a link that inks a line under itself. The line is a
+     pseudo-element rather than a background image, so the control keeps a
+     plain background for contrast checks. */
+  .link-draw {
+    position: relative;
+  }
+  .link-draw::after {
+    content: "";
+    position: absolute;
+    left: 0.375rem;
+    right: 0.375rem;
+    bottom: 0.28rem;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.3s var(--ease-press);
+  }
+  @media (hover: hover) {
+    .link-draw:hover::after {
+      transform: scaleX(1);
+    }
+  }
+  .link-draw:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  /* The punch slot: a square on the day strip that lifts when the pointer
+     arrives and takes a ring, so the answer is a movement and not a colour
+     swap. It uses the `translate` property on purpose: the punch animation
+     writes `transform`, and the two compose instead of fighting. */
+  .punch-slot {
+    position: relative;
+    transition:
+      translate 160ms var(--ease-press),
+      box-shadow 160ms var(--ease-press),
+      border-color 160ms var(--ease-press),
+      color 160ms var(--ease-press),
+      background-color 160ms var(--ease-press);
+  }
+  @media (hover: hover) {
+    .punch-slot:hover {
+      translate: 0 -2px;
+      box-shadow: inset 0 0 0 1.5px
+        color-mix(in oklab, var(--band-foreground) 55%, transparent);
+    }
+  }
+  .punch-slot:active {
+    translate: 0 0;
+  }
+
+  /* The waiting square: the first habit still to be punched today wears a
+     ring that breathes faintly, the way wet ink sits on paper before the
+     stamp lands. It is the one movement in the app that happens when nobody
+     is touching it. The ring is a pseudo-element so it never fights the
+     hover and punch shadows on the square itself. */
+  .punch-slot[data-waiting="true"]::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 1px solid
+      color-mix(in oklab, var(--band-foreground) 40%, transparent);
+    pointer-events: none;
+    animation: slot-breathe 3.2s ease-in-out infinite;
+  }
+  @keyframes slot-breathe {
+    0%,
+    100% {
+      opacity: 0.3;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .punch-slot[data-waiting="true"]::after {
+      animation: none;
+      opacity: 0.75;
+    }
+  }
+
+  /* The heatmap day square breathes faintly at rest: the punch card is never
+     entirely still, but the motion is slight and slow so it never competes
+     with the press. */
+  .heatmap-idle {
+    animation: heatmap-breathe 5s ease-in-out infinite;
+  }
+  @keyframes heatmap-breathe {
+    0%,
+    100% {
+      scale: 1;
+    }
+    50% {
+      scale: 0.96;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .heatmap-idle {
+      animation: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .press,
+    .link-draw,
+    .punch-slot {
+      transition: none;
+    }
+  }
+}
+
+/* Route continuity: the card slides rather than cutting. The old page
+   leaves quickly, the new one settles in behind it. */
+::view-transition-old(.page-out) {
+  animation: 140ms var(--ease-press) both page-leave;
+}
+::view-transition-new(.page-in) {
+  animation: 280ms var(--ease-punch) 120ms both page-enter;
+}
+@keyframes page-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.page-out),
+  ::view-transition-new(.page-in) {
+    animation: none;
   }
 }
