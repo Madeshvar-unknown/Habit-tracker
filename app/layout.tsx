@@ -50,6 +50,11 @@ export const metadata: Metadata = {
       "Check in each day, watch your year fill in, and keep every note with the habit it belongs to.",
   },
   robots: { index: true, follow: true },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Habits",
+  },
 };
 
 export const viewport: Viewport = {
