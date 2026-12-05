@@ -11,7 +11,7 @@ function dayLabel(date: string, summary: string): RegExp {
   // The date is rendered in the reader's locale, so the expectation is built
   // from the same formatter rather than a hard-coded string.
   return new RegExp(
-    `${formatFullDate(date).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} — ${summary}`,
+    `${formatFullDate(date).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: ${summary}`,
   );
 }
 
@@ -76,7 +76,7 @@ describe("YearCalendar", () => {
     renderCalendar();
 
     const upcoming = screen.getAllByRole("gridcell", {
-      name: /— upcoming$/,
+      name: /: upcoming$/,
     });
     expect(upcoming.length).toBeGreaterThan(0);
     expect(upcoming.length).toBeLessThanOrEqual(6);
@@ -155,7 +155,7 @@ describe("YearCalendar", () => {
 
     expect(screen.getByText("check-ins")).toBeInTheDocument();
     expect(screen.getByText("active days")).toBeInTheDocument();
-    expect(screen.getByText("best day")).toBeInTheDocument();
+    expect(screen.getByText("in one day")).toBeInTheDocument();
   });
 
   it("explains the colour scale", () => {

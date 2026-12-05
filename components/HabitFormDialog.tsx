@@ -73,7 +73,7 @@ export default function HabitFormDialog({
           ref={dialogRef}
           aria-labelledby="habit-form-title"
           aria-describedby="habit-form-desc"
-          className="m-auto w-[min(28rem,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-xl backdrop:bg-zinc-950/40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+          className="m-auto max-h-[85vh] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-lg border border-border bg-card p-0 text-foreground supports-[height:100dvh]:max-h-[85dvh] dark:border-border dark:bg-card dark:text-foreground"
         >
           <HabitForm
             defaultColor={isEdit && initialHabit ? initialHabit.color : defaultColor}
@@ -215,7 +215,7 @@ function HabitForm({
           className="text-sm font-medium"
         >
           Description{" "}
-          <span className="font-normal text-zinc-500">(optional)</span>
+          <span className="font-normal text-muted-foreground">(optional)</span>
         </label>
         <Input
           id={`${idPrefix}-description`}
@@ -236,14 +236,14 @@ function HabitForm({
           className="text-sm font-medium"
         >
           Notes{" "}
-          <span className="font-normal text-zinc-500">(optional)</span>
+          <span className="font-normal text-muted-foreground">(optional)</span>
         </label>
         <textarea
           id={`${idPrefix}-notes`}
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
           maxLength={NOTES_MAX}
-          className="h-24 w-full min-w-0 rounded-lg border border-zinc-300 bg-transparent px-2.5 py-1.5 text-base transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800/50 dark:text-zinc-100 dark:focus-visible:border-ring dark:focus-visible:ring-ring/50"
+          className="h-24 w-full min-w-0 rounded-[3px] border border-border bg-transparent px-2.5 py-1.5 text-base font-mono text-[11px] transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-50 dark:border-border dark:text-foreground"
           aria-invalid={notesErrorMessage !== null}
           aria-describedby={
             notesErrorMessage !== null ? `${idPrefix}-notes-error` : `${idPrefix}-notes-hint`
@@ -267,7 +267,7 @@ function HabitForm({
       <Field data-invalid={categoryErrorMessage !== null}>
         <FieldLabel htmlFor={`${idPrefix}-category`}>
           Category
-          <span className="font-normal text-zinc-500">(optional)</span>
+          <span className="font-normal text-muted-foreground">(optional)</span>
         </FieldLabel>
         <Input
           id={`${idPrefix}-category`}
@@ -316,10 +316,10 @@ function HabitForm({
                    own background (and its `dark:` counterpart) in dark mode. */
                 style={{ backgroundColor: COLOR_CLASSES[option].color }}
                 className={cn(
-                  "rounded-full ring-offset-2 ring-offset-white transition dark:ring-offset-zinc-900",
+                  "rounded-full ring-offset-2 ring-offset-card transition",
                   selected
-                    ? "ring-2 ring-zinc-900 dark:ring-white"
-                    : "ring-1 ring-black/10 hover:scale-105 dark:ring-white/20",
+                    ? "ring-2 ring-foreground dark:ring-foreground"
+                    : "ring-1 ring-border/50 hover:ring-border dark:ring-muted/40 dark:hover:ring-border",
                 )}
               />
             );
@@ -356,7 +356,7 @@ function HabitForm({
           type="submit"
           disabled={error !== null}
           aria-label={submitSuccess || "Save habit"}
-          className="text-zinc-950"
+          className="text-foreground"
           style={{ backgroundColor: COLOR_CLASSES[color].color }}
         >
           Save habit

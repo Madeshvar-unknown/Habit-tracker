@@ -74,10 +74,10 @@ export function SettingsDialog({
   return (
     <Dialog open={open} onOpenChange={onClose} modal>
       {open && (
-        <DialogContent className="m-auto w-[min(30rem,calc(100vw-2rem))] gap-5 rounded-2xl border border-zinc-200 bg-white p-6 text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
+        <DialogContent className="m-auto max-h-[85vh] w-[min(30rem,calc(100vw-2rem))] gap-5 overflow-y-auto overscroll-contain rounded-lg border border-border bg-card p-6 text-foreground supports-[height:100dvh]:max-h-[85dvh] dark:border-border dark:bg-card dark:text-foreground">
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold">Settings</DialogTitle>
-            <DialogDescription className="text-sm text-zinc-500 dark:text-zinc-400">
+            <DialogDescription className="text-sm text-muted-foreground">
               How times are shown, when a reminder reaches you, and how to back up
               your habits.
             </DialogDescription>
@@ -99,7 +99,7 @@ export function SettingsDialog({
                       "rounded-lg border",
                       selected
                         ? "border-primary bg-primary text-primary-foreground hover:bg-primary/80"
-                        : "border-input text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800",
+                        : "border-border hover:bg-muted text-muted-foreground dark:border-border dark:hover:bg-muted dark:text-muted-foreground",
                     )}
                   >
                     {option.label}
@@ -107,7 +107,7 @@ export function SettingsDialog({
                 );
               })}
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-muted-foreground">
               Times are written as {formatTime(7 * 60 + 30, settings.timeFormat)}{" "}
               and {formatTime(21 * 60, settings.timeFormat)} everywhere in the
               app.
@@ -134,7 +134,7 @@ export function SettingsDialog({
                       "rounded-lg border",
                       selected
                         ? "border-primary bg-primary text-primary-foreground hover:bg-primary/80"
-                        : "border-input text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800",
+                        : "border-border hover:bg-muted text-muted-foreground dark:border-border dark:hover:bg-muted dark:text-muted-foreground",
                     )}
                   >
                     {minutes} minutes
@@ -142,7 +142,7 @@ export function SettingsDialog({
                 );
               })}
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-muted-foreground">
               A habit due at {formatTime(7 * 60 + 30, settings.timeFormat)}{" "}
               reminds you {settings.notificationLeadMinutes} minutes before.
             </p>
@@ -175,18 +175,18 @@ export function SettingsDialog({
             <legend className="text-sm font-medium">Notifications</legend>
             <div className="flex flex-wrap items-center gap-3">
               {permission === "granted" ? (
-                <p className="flex items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-400">
+                <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                   <Bell aria-hidden="true" className="h-4 w-4" />
                   Notifications are on.
                 </p>
               ) : permission === "denied" ? (
-                <p className="flex items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-400">
+                <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                   <BellOff aria-hidden="true" className="h-4 w-4" />
                   Notifications are blocked in this browser, so reminders appear
                   in the app instead.
                 </p>
               ) : permission === "unsupported" ? (
-                <p className="flex items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-400">
+                <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                   <BellOff aria-hidden="true" className="h-4 w-4" />
                   This browser cannot show notifications, so reminders appear in
                   the app instead.
@@ -198,7 +198,7 @@ export function SettingsDialog({
                 </Button>
               )}
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-muted-foreground">
               Reminders need this page to be open. A browser that is closed
               cannot wake the app up.
             </p>
@@ -207,7 +207,7 @@ export function SettingsDialog({
           <fieldset className="flex flex-col gap-2">
             <legend className="text-sm font-medium">Data</legend>
             <BackupControls habits={habits} hydrated={hydrated} today={today} />
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-muted-foreground">
               Export a JSON backup, or restore habits from one. Import replaces
               all current habits.
             </p>

@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import type { Habit } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Bold } from "lucide-react";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 
 type Props = {
   habit: Habit;
@@ -20,6 +20,12 @@ type Props = {
 export default function HabitNotesEditor({ habit, onSave }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [saved, setSaved] = useState<boolean | null>(null);
+
+  const keepSelection = (event: React.MouseEvent<HTMLButtonElement>) => {
+    // Keep focus in the editor: moving it to the toolbar collapses the text
+    // selection before the click handler can format it.
+    event.preventDefault();
+  };
 
   const toggleBold = useCallback(() => {
     const editor = ref.current;
@@ -50,29 +56,31 @@ export default function HabitNotesEditor({ habit, onSave }: Props) {
   };
 
   return (
-    <section
-      className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
-    >
-      <div className="flex items-center gap-2 mb-3">
-        <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+    <section className="rounded-lg border border-border bg-card">
+      <div className="mb-3 flex items-center gap-2 border-b border-border px-5 py-3">
+        <h2 className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
           Notes
         </h2>
         <Button
+          onMouseDown={keepSelection}
           onClick={toggleBold}
           size="icon"
           aria-label="Make selection bold"
           title="Bold"
+          variant="outline"
+          className="rounded-[3px]"
         >
-          <Bold className="h-4 w-4" />
+          <Bold className="h-3.5 w-3.5" />
         </Button>
-        <span className="ml-auto text-xs text-zinc-500 dark:text-zinc-400">
-          {saved === true ? "Saved" : saved === false ? "Saving…" : ""}
+        <span className="ml-auto font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+          {saved === true ? "Saved" : saved === false ? "Saving" : ""}
         </span>
       </div>
-      <motion.div
+      <m.div
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.98 }}
+        className="px-5 pb-5"
       >
         <div
           ref={ref}
@@ -82,12 +90,13 @@ export default function HabitNotesEditor({ habit, onSave }: Props) {
             __html: (habit.notes ?? "").replace(/\n/g, "<br>"),
           }}
           onBlur={handleBlur}
-          className="min-h-[240px] rounded-lg border border-zinc-300 bg-transparent px-4 py-3 text-base leading-relaxed focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring outline-none dark:border-zinc-700 dark:bg-zinc-800/50 dark:text-zinc-100"
+          className="ruled-sheet min-h-[280px] rounded-[3px] border border-border bg-card px-4 py-3 font-mono text-sm leading-7 text-foreground outline-none focus-visible:border-foreground/45"
           aria-label="Notes"
         />
-      </motion.div>
-      <p className="mt-2 text-xs text-zinc-400 dark:text-zinc-500">
-        Select text and click <b>B</b> to make it bold. Notes save automatically.
+      </m.div>
+      <p className="border-t border-border px-5 py-3 font-mono text-[11px] leading-relaxed tracking-[0.06em] text-muted-foreground">
+        Select text and click <b className="font-medium text-foreground">B</b> to
+        make it bold. Notes save automatically.
       </p>
     </section>
   );

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STORAGE_KEY } from "@/lib/storage";
@@ -128,10 +128,16 @@ describe("app smoke test", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
-    // --- delete ---
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    // --- delete asks first, then removes ---
     await userEvent.click(
       screen.getByRole("button", { name: /Delete habit Meditate/ }),
+    );
+    const confirmDialog = await screen.findByRole("alertdialog");
+    expect(
+      within(confirmDialog).getByText(/permanently removed/),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      within(confirmDialog).getByRole("button", { name: "Delete habit" }),
     );
     await waitFor(() => {
       expect(screen.queryByText("Meditate")).not.toBeInTheDocument();

@@ -77,7 +77,7 @@ export function ScheduledReminders({ habits }: Props) {
         type="button"
         onClick={() => setBanner(null)}
         aria-label={`Dismiss the reminder for ${banner.habitName}`}
-        className="shrink-0 rounded-md p-1 text-zinc-500 transition hover:bg-black/5 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-zinc-100"
+        className="shrink-0 rounded-[3px] p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground dark:text-muted-foreground dark:hover:bg-muted dark:hover:text-foreground"
       >
         <X aria-hidden="true" className="h-4 w-4" />
       </button>

@@ -35,6 +35,26 @@
   --habit-orange: #f97316;
   --habit-fuchsia: #d946ef;
 
+  /* Deep ink variants for small accents and pressed states on light grounds. */
+  --habit-sky-deep: #0284c7;
+  --habit-emerald-deep: #059669;
+  --habit-amber-deep: #d97706;
+  --habit-rose-deep: #e11d48;
+  --habit-violet-deep: #7c3aed;
+  --habit-teal-deep: #0d9488;
+  --habit-orange-deep: #c2410c;
+  --habit-fuchsia-deep: #c026d3;
+
+  /* Lighter washes for hovered / pressed states of each habit colour. */
+  --habit-sky-tint: color-mix(in oklab, var(--habit-sky) 14%, transparent);
+  --habit-emerald-tint: color-mix(in oklab, var(--habit-emerald) 14%, transparent);
+  --habit-amber-tint: color-mix(in oklab, var(--habit-amber) 14%, transparent);
+  --habit-rose-tint: color-mix(in oklab, var(--habit-rose) 14%, transparent);
+  --habit-violet-tint: color-mix(in oklab, var(--habit-violet) 14%, transparent);
+  --habit-teal-tint: color-mix(in oklab, var(--habit-teal) 14%, transparent);
+  --habit-orange-tint: color-mix(in oklab, var(--habit-orange) 14%, transparent);
+  --habit-fuchsia-tint: color-mix(in oklab, var(--habit-fuchsia) 14%, transparent);
+
   /* Paper and ink. Light mode is card stock on a desk. */
   --background: #efeee8;
   --foreground: #191a15;
@@ -65,7 +85,7 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.5rem;
+  --radius: 0.25rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -109,6 +129,30 @@
   --color-habit-teal: var(--habit-teal);
   --color-habit-orange: var(--habit-orange);
   --color-habit-fuchsia: var(--habit-fuchsia);
+  --color-habit-sky-tint: var(--habit-sky-tint);
+  --color-habit-emerald-tint: var(--habit-emerald-tint);
+  --color-habit-amber-tint: var(--habit-amber-tint);
+  --color-habit-rose-tint: var(--habit-rose-tint);
+  --color-habit-violet-tint: var(--habit-violet-tint);
+  --color-habit-teal-tint: var(--habit-teal-tint);
+  --color-habit-orange-tint: var(--habit-orange-tint);
+  --color-habit-fuchsia-tint: var(--habit-fuchsia-tint);
+  --color-habit-sky-dark: var(--habit-sky-dark);
+  --color-habit-emerald-dark: var(--habit-emerald-dark);
+  --color-habit-amber-dark: var(--habit-amber-dark);
+  --color-habit-rose-dark: var(--habit-rose-dark);
+  --color-habit-violet-dark: var(--habit-violet-dark);
+  --color-habit-teal-dark: var(--habit-teal-dark);
+  --color-habit-orange-dark: var(--habit-orange-dark);
+  --color-habit-fuchsia-dark: var(--habit-fuchsia-dark);
+  --color-habit-sky-deep: var(--habit-sky-deep);
+  --color-habit-emerald-deep: var(--habit-emerald-deep);
+  --color-habit-amber-deep: var(--habit-amber-deep);
+  --color-habit-rose-deep: var(--habit-rose-deep);
+  --color-habit-violet-deep: var(--habit-violet-deep);
+  --color-habit-teal-deep: var(--habit-teal-deep);
+  --color-habit-orange-deep: var(--habit-orange-deep);
+  --color-habit-fuchsia-deep: var(--habit-fuchsia-deep);
   --font-heading: var(--font-plex-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -262,6 +306,185 @@
     .card-live-column {
       animation: none;
       opacity: 0.85;
+    }
+  }
+
+  /* ── Home hero: opening screen visuals ── */
+
+  /* The ink well: a soft, centered gradient nebula behind the wordmark.
+     It never competes with the cards; it just gives the card stock a reason
+     to exist. */
+  .ink-well {
+    position: relative;
+    overflow: hidden;
+  }
+  .ink-well::before,
+  .ink-well::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(64px);
+    opacity: 0.35;
+    animation: ink-pulse 8s ease-in-out infinite alternate;
+  }
+  .ink-well::before {
+    top: -10%;
+    left: -10%;
+    width: 60vw;
+    height: 60vw;
+    background: var(--habit-violet);
+    animation-name: ink-pulse-violet;
+    animation-duration: 10s;
+  }
+  .ink-well::after {
+    bottom: -10%;
+    right: -10%;
+    width: 50vw;
+    height: 50vw;
+    background: var(--habit-emerald);
+    animation-name: ink-pulse-emerald;
+    animation-duration: 12s;
+    animation-delay: -4s;
+  }
+  @keyframes ink-pulse-violet {
+    0% {
+      transform: scale(1) translate(0, 0);
+      opacity: 0.35;
+    }
+    100% {
+      transform: scale(1.15) translate(4%, -4%);
+      opacity: 0.5;
+    }
+  }
+  @keyframes ink-pulse-emerald {
+    0% {
+      transform: scale(1) translate(0, 0);
+      opacity: 0.35;
+    }
+    100% {
+      transform: scale(1.15) translate(-4%, 4%);
+      opacity: 0.5;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ink-well::before,
+    .ink-well::after {
+      animation: none;
+      opacity: 0.25;
+    }
+  }
+
+  /* The wordmark wipe: the "Habits" title reveals as a clean slide. */
+  .wordmark-reveal {
+    overflow: hidden;
+    display: inline-block;
+  }
+  .wordmark-reveal span {
+    display: inline-block;
+    transform: translateY(100%);
+    animation: wordmark-slide 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+  .wordmark-reveal span:nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  .wordmark-reveal span:nth-child(3) {
+    animation-delay: 0.16s;
+  }
+  .wordmark-reveal span:nth-child(4) {
+    animation-delay: 0.24s;
+  }
+  .wordmark-reveal span:nth-child(5) {
+    animation-delay: 0.32s;
+  }
+  .wordmark-reveal span:nth-child(6) {
+    animation-delay: 0.4s;
+  }
+  .wordmark-reveal span:nth-child(7) {
+    animation-delay: 0.48s;
+  }
+  @keyframes wordmark-slide {
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  /* The ink drop: a canvas-drawn drop that falls and splats when the page
+     opens. Driven by anime.js in HomeHero.tsx. */
+  .ink-drop {
+    position: absolute;
+    top: -2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 12px;
+    height: 12px;
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    background: var(--habit-primary);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 40%, transparent);
+    will-change: transform, opacity;
+  }
+
+  /* The splash ring that expands from the drop's landing point. */
+  .splash-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border: 2px solid color-mix(in oklab, var(--primary) 50%, transparent);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  /* Entrance stagger for the day strip slots. */
+  .slot-enter {
+    animation: slot-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+  @keyframes slot-rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* The streak flame: a tiny pulse when a streak is active. */
+  .streak-flame {
+    animation: flame-flicker 2.5s ease-in-out infinite;
+  }
+  @keyframes flame-flicker {
+    0%,
+    100% {
+      transform: scale(1) rotate(0deg);
+      opacity: 0.9;
+    }
+    25% {
+      transform: scale(1.05) rotate(2deg);
+      opacity: 1;
+    }
+    50% {
+      transform: scale(0.95) rotate(-1deg);
+      opacity: 0.8;
+    }
+    75% {
+      transform: scale(1.03) rotate(1deg);
+      opacity: 0.95;
+    }
+  }
+  @keyframes splash {
+    to {
+      transform: translate(-50%, -50%) scale(2.2);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .streak-flame {
+      animation: none;
+      opacity: 0.9;
     }
   }
 

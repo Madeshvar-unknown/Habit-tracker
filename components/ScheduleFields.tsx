@@ -84,10 +84,10 @@ export function ScheduleFields({
     <fieldset className="flex flex-col gap-3">
       <legend className="text-sm font-medium">
         Schedule{" "}
-        <span className="font-normal text-zinc-500">(optional)</span>
+        <span className="font-normal text-muted-foreground">(optional)</span>
       </legend>
 
-      <label className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
+      <label className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground sm:min-h-0">
         <input
           type="checkbox"
           checked={enabled}
@@ -128,7 +128,7 @@ export function ScheduleFields({
                 onClick={() => onScheduleChange({ time, days: [] })}
                 className={cn(
                   "rounded-md",
-                  days.length === 0 && "text-zinc-950",
+                  days.length === 0 && "text-foreground",
                 )}
                 style={
                   days.length === 0
@@ -152,8 +152,8 @@ export function ScheduleFields({
                     className={cn(
                       "rounded-md",
                       selected
-                        ? "text-zinc-950"
-                        : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800",
+                        ? "text-foreground"
+                        : "text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted",
                     )}
                     style={
                       selected

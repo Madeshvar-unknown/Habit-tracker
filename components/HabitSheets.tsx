@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useHabits } from "@/lib/useHabits";
+import { sanitizeHtml } from "@/lib/storage";
 import { useSettings } from "@/lib/settings";
 import type { Habit } from "@/lib/types";
 import { Plus, Save } from "lucide-react";
 import { cn } from "cn";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import {
   spring,
   transition as motionTransition,
@@ -131,7 +132,7 @@ export default function HabitSheets({ habit }: { habit: Habit }) {
   // Stable ids let rows and columns animate in and out without shifting the
   // contents of the cells that remain.
   const [grid, setGrid] = useState<Grid>(() =>
-    notesToGrid(habit.notes ?? "", makeId),
+    notesToGrid(sanitizeHtml(habit.notes ?? ""), makeId),
   );
   // Cells whose edit was saved in the last moment, shown with a check.
   const [saved, setSaved] = useState<Set<string>>(new Set());
@@ -243,7 +244,7 @@ export default function HabitSheets({ habit }: { habit: Habit }) {
   }
 
   return (
-    <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
+    <section className="rounded-lg border border-border bg-card p-6">
       <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 className="text-center text-lg font-semibold text-foreground sm:text-left">
@@ -302,7 +303,7 @@ export default function HabitSheets({ habit }: { habit: Habit }) {
               </th>
               <AnimatePresence initial={false}>
                 {grid.cols.map((col, colIndex) => (
-                  <motion.th
+                  <m.th
                     key={col.id}
                     scope="col"
                     className="py-3"
@@ -334,7 +335,7 @@ export default function HabitSheets({ habit }: { habit: Habit }) {
                       aria-label={`Column ${colIndex + 1} name`}
                       spellCheck="false"
                     />
-                  </motion.th>
+                  </m.th>
                 ))}
               </AnimatePresence>
             </tr>
@@ -342,7 +343,7 @@ export default function HabitSheets({ habit }: { habit: Habit }) {
           <tbody>
             <AnimatePresence initial={false}>
               {grid.rows.map((row, rowIndex) => (
-                <motion.tr
+                <m.tr
                   key={row.id}
                   className="border-b border-border/60 last:border-0"
                   initial={{ opacity: 0, y: -4 }}
@@ -379,7 +380,7 @@ export default function HabitSheets({ habit }: { habit: Habit }) {
                     {grid.cols.map((col, colIndex) => {
                       const key = cellKey(row.id, col.id);
                       return (
-                        <motion.td
+                        <m.td
                           key={col.id}
                           className="py-4"
                           initial={{ opacity: 0 }}
@@ -414,21 +415,21 @@ export default function HabitSheets({ habit }: { habit: Habit }) {
                           />
                           <AnimatePresence>
                             {saved.has(key) && (
-                              <motion.span
+                              <m.span
                                 initial={{ opacity: 0, y: -4 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -4 }}
                                 className="mt-0.5 flex items-center text-[10px] text-emerald-600 dark:text-emerald-400"
                               >
                                 <Save className="mr-1 size-3" /> saved
-                              </motion.span>
+                              </m.span>
                             )}
                           </AnimatePresence>
-                        </motion.td>
+                        </m.td>
                       );
                     })}
                   </AnimatePresence>
-                </motion.tr>
+                </m.tr>
               ))}
             </AnimatePresence>
           </tbody>

@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { COLOR_CLASSES } from "@/lib/colors";
 import { useHabits } from "@/lib/useHabits";
+import { sanitizeHtml } from "@/lib/storage";
 import type { Habit, HabitInput } from "@/lib/types";
 import { cn } from "cn";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import {
   transition as motionTransition,
   useTempoTransition,
@@ -47,30 +48,34 @@ export default function NotesTable({ habits }: { habits: readonly Habit[] }) {
   }
 
   return (
-    <section className="mb-6 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-      <h2 className="text-lg font-semibold mb-4">Notes</h2>
-      <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">
-        Write notes about each habit below. Changes save automatically when you
-        leave a cell.
-      </p>
+    <section className="mb-6 rounded-lg border border-border bg-card p-6">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h2 className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
+            Notes
+          </h2>
+          <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+            Write notes about each habit below. Changes save automatically when
+            you leave a cell.
+          </p>
+        </div>
+      </div>
 
       {habits.length === 0 ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+        <p className="mt-6 font-mono text-[11px] text-muted-foreground">
           No habits yet. Add a habit, then come back to write its notes.
         </p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-zinc-900 dark:text-zinc-100">
+        <div className="mt-6 overflow-x-auto rounded-lg border border-border">
+          <table className="w-full text-sm text-foreground">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-zinc-800">
+              <tr className="border-b border-border bg-muted/10">
                 <th
-                  className="text-left pb-3 font-medium text-zinc-600 dark:text-zinc-400 w-[35%]"
+                  className="text-left pb-3 font-medium text-muted-foreground uppercase tracking-[0.08em] w-[35%]"
                 >
                   Habit
                 </th>
-                <th
-                  className="text-left pb-3 font-medium text-zinc-600 dark:text-zinc-400"
-                >
+                <th className="text-left pb-3 font-medium text-muted-foreground uppercase tracking-[0.08em]">
                   Notes
                 </th>
               </tr>
@@ -79,18 +84,18 @@ export default function NotesTable({ habits }: { habits: readonly Habit[] }) {
               {habits.map((habit) => (
                 <tr
                   key={habit.id}
-                  className="border-b border-zinc-100 dark:border-zinc-800/50 last:border-0"
+                  className="border-b border-border/60 last:border-0 transition-colors duration-200 motion-reduce:transition-none group"
                 >
                   <td className="py-4">
                     <div className="flex items-center gap-2">
                       <span
-                        className="w-2.5 h-2.5 rounded-full"
+                        className="size-2.5 rounded-full"
                         style={{ backgroundColor: COLOR_CLASSES[habit.color].color }}
                         aria-hidden="true"
                       />
-                      <span className="font-medium">{habit.name}</span>
+                      <span className="font-medium text-foreground">{habit.name}</span>
                     </div>
-                    <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                    <p className="mt-0.5 font-mono text-[10px] tracking-[0.08em] text-muted-foreground uppercase">
                       {habit.category}
                     </p>
                   </td>
@@ -98,11 +103,11 @@ export default function NotesTable({ habits }: { habits: readonly Habit[] }) {
                     <div className="flex items-end gap-2">
                       <textarea
                         id={`habit-notes-${habit.id}`}
-                        defaultValue={habit.notes ?? ""}
+                        defaultValue={sanitizeHtml(habit.notes ?? "")}
                         onBlur={(event) => saveNotes(habit.id, event.target.value)}
                         className={cn(
-                          "w-full min-w-0 rounded-lg border border-zinc-300 bg-transparent px-2.5 py-1.5 text-base transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800/50 dark:text-zinc-100 dark:focus-visible:border-ring dark:focus-visible:ring-ring/50",
-                          saved.has(habit.id) ? "ring-1 ring-emerald-500" : "",
+                          "w-full min-w-0 rounded-[3px] border border-border bg-transparent px-2.5 py-1.5 text-base font-mono text-[11px] transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring motion-reduce:transition-none",
+                          saved.has(habit.id) ? "border-emerald-500 ring-1 ring-emerald-500" : "",
                         )}
                         rows={3}
                         aria-label={`Notes for ${habit.name}`}
@@ -110,15 +115,15 @@ export default function NotesTable({ habits }: { habits: readonly Habit[] }) {
                       />
                       <AnimatePresence>
                         {saved.has(habit.id) && (
-                          <motion.span
+                          <m.span
                             initial={{ opacity: 0, y: -4 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -4 }}
                             transition={fadeTransition}
-                            className="text-xs text-emerald-600 dark:text-emerald-400"
+                            className="mt-0.5 font-mono text-[10px] text-emerald-600 dark:text-emerald-400"
                           >
                             Saved
-                          </motion.span>
+                          </m.span>
                         )}
                       </AnimatePresence>
                     </div>

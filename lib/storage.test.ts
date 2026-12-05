@@ -4,6 +4,7 @@ import {
   STORAGE_KEY,
   loadHabits,
   parseEnvelope,
+  sanitizeHtml,
   saveHabits,
   serializeEnvelope,
 } from "@/lib/storage";
@@ -27,6 +28,24 @@ function envelope(version: number, habits: unknown[]): string {
 
 beforeEach(() => {
   window.localStorage.clear();
+});
+
+describe("sanitizeHtml", () => {
+  it("keeps words apart across line-break and block tags", () => {
+    expect(sanitizeHtml("one<br>two<br />three<div>four</div>")).toBe(
+      "one\ntwo\nthree\nfour",
+    );
+  });
+
+  it("strips tags and decodes entities after stripping", () => {
+    expect(sanitizeHtml("<strong>a &amp; b</strong> &lt;not a tag&gt;")).toBe(
+      "a & b <not a tag>",
+    );
+  });
+
+  it("returns an empty string for markup with no text", () => {
+    expect(sanitizeHtml("<br/><br />")).toBe("");
+  });
 });
 
 describe("parseEnvelope", () => {
@@ -140,13 +159,13 @@ describe("parseEnvelope", () => {
     },
   );
 
-  it("strips HTML tags from notes on load", () => {
+  it("turns note line breaks into newlines and strips the remaining markup", () => {
     const raw = envelope(3, [
-      { ...HABIT, notes: "Line one<br>Line two<br/>Done" },
+      { ...HABIT, notes: "Line one<br>Line two<br/><strong>Done</strong>" },
     ]);
 
     const result = parseEnvelope(raw);
-    expect(result.habits[0].notes).toBe("Line oneLine twoDone");
+    expect(result.habits[0].notes).toBe("Line one\nLine two\nDone");
   });
 
   it.each([

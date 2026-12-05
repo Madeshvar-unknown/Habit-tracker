@@ -19,6 +19,11 @@ const MONTH_FORMAT: Intl.DateTimeFormatOptions = {
   month: "short",
 };
 
+const MONTH_YEAR_FORMAT: Intl.DateTimeFormatOptions = {
+  month: "short",
+  year: "numeric",
+};
+
 const FULL_FORMAT: Intl.DateTimeFormatOptions = {
   weekday: "long",
   month: "long",
@@ -75,6 +80,11 @@ export function formatMonthShort(iso: string): string {
   return atNoon(iso).toLocaleDateString(undefined, MONTH_FORMAT);
 }
 
+/** Month and year ("Dec 2025") for the calendar's range caption. */
+export function formatMonthYear(iso: string): string {
+  return atNoon(iso).toLocaleDateString(undefined, MONTH_YEAR_FORMAT);
+}
+
 /**
  * "Sunday, November 29, 2026". The year matters for a calendar that spans
  * more than one of them.
@@ -94,6 +104,23 @@ export function weekdayIndex(iso: string): number {
 /** The Sunday of the week containing `iso`. */
 export function startOfWeek(iso: string): string {
   return addDays(iso, -weekdayIndex(iso));
+}
+
+/** The Saturday of the week containing `iso`. */
+export function endOfWeek(iso: string): string {
+  return addDays(iso, 6 - weekdayIndex(iso));
+}
+
+/** First day of the month containing `iso`. */
+export function startOfMonth(iso: string): string {
+  const [year, month] = iso.split("-").map(Number);
+  return toISODate(new Date(year, month - 1, 1, 12));
+}
+
+/** Last day of the month containing `iso`. */
+export function endOfMonth(iso: string): string {
+  const [year, month] = iso.split("-").map(Number);
+  return toISODate(new Date(year, month, 0, 12));
 }
 
 /**

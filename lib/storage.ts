@@ -11,10 +11,27 @@ import {
 import { formatClockTime, normalizedDays, parseClockTime } from "@/lib/schedule";
 import type { Habit, HabitSchedule, StoredEnvelope } from "@/lib/types";
 
-/** Strips HTML tags (`<br>`, `<br/>`, `<br />`, `<strong>`, …) from untrusted
- *  text so literal markup can never leak into a rendered card. */
+/**
+ * Turns stored rich text into the plain text a card, table cell, or label can
+ * show. Line-break tags become real newlines (so "one<br>two" never becomes
+ * "onetwo"), block ends become newlines, every other tag is stripped, and the
+ * handful of entities the editor can emit are decoded. The result is text, not
+ * markup: decoding runs after stripping, so an escaped `<` can never turn into
+ * a tag.
+ */
 export function sanitizeHtml(value: string): string {
-  return value.replace(/<[^>]*>/g, "").trim();
+  return value
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:div|p|li|h[1-6]|tr)>/gi, "\n")
+    .replace(/<(?:div|p|li|h[1-6]|tr)\b[^>]*>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#(?:39|x27);/gi, "'")
+    .trim();
 }
 
 export const STORAGE_KEY = "habit-tracker.v1";

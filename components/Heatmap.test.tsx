@@ -2,10 +2,18 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import Heatmap from "@/components/Heatmap";
 import HabitCard from "@/components/HabitCard";
-import { todayISO, addDays, formatWeekdayInitial } from "@/lib/dates";
+import {
+  todayISO,
+  addDays,
+  formatWeekdayInitial,
+  formatMonthYear,
+  startOfMonth,
+  startOfWeek,
+} from "@/lib/dates";
 import type { Habit } from "@/lib/types";
 
 const TODAY = todayISO();
+const HEATMAP_NAME = `${formatMonthYear(TODAY)} heatmap`;
 
 const habit: Habit = {
   id: "h1",
@@ -46,7 +54,7 @@ function backgroundTokens(el: Element): string[] {
  * critical `aria-required-parent` violation.
  */
 function heatmapCells(): HTMLElement[] {
-  const group = screen.getByRole("group", { name: "30-day heatmap" });
+  const group = screen.getByRole("group", { name: HEATMAP_NAME });
   return within(group).getAllByRole("button");
 }
 
@@ -55,7 +63,7 @@ describe("Heatmap cells", () => {
     renderHeatmap();
 
     const cells = heatmapCells();
-    expect(cells.length).toBe(30);
+    expect(cells.length).toBeGreaterThanOrEqual(28);
 
     for (const cell of cells) {
       // `h-full` resolves against an indefinite grid row and collapses the
@@ -112,7 +120,7 @@ describe("Heatmap cells", () => {
     renderHeatmap();
 
     // The header row is the first grid-cols-7 grid inside the heatmap group.
-    const group = screen.getByRole("group", { name: "30-day heatmap" });
+    const group = screen.getByRole("group", { name: HEATMAP_NAME });
     const headerRow = group.querySelector(
       'div[aria-hidden="true"].grid.grid-cols-7.gap-2',
     );
@@ -125,9 +133,11 @@ describe("Heatmap cells", () => {
     // Exactly 7 headers, one per column.
     expect(headers).toHaveLength(7);
 
-    // Each header's initial matches the weekday of the day in that column.
+    // The header row starts on the Sunday of the week containing the first
+    // day of the month, so column n matches the weekday of that day.
+    const gridStart = startOfWeek(startOfMonth(TODAY));
     for (let column = 0; column < 7; column += 1) {
-      const date = addDays(addDays(TODAY, -29), column);
+      const date = addDays(gridStart, column);
       expect(headers[column]).toBe(formatWeekdayInitial(date));
     }
   });
@@ -142,7 +152,7 @@ describe("Heatmap cells", () => {
     );
 
     const cells = heatmapCells();
-    expect(cells.length).toBe(30);
+    expect(cells.length).toBeGreaterThanOrEqual(28);
 
     // Every cell is a focusable button with intrinsic height, none clipped.
     for (const cell of cells) {

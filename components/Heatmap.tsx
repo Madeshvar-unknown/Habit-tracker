@@ -2,7 +2,16 @@
 
 import { cn } from "cn";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { addDays, formatLongDate, formatWeekdayInitial } from "@/lib/dates";
+import {
+  addDays,
+  endOfMonth,
+  endOfWeek,
+  formatLongDate,
+  formatMonthYear,
+  formatWeekdayInitial,
+  startOfMonth,
+  startOfWeek,
+} from "@/lib/dates";
 import {
   heatmapCellStatus,
   heatmapCellStatusText,
@@ -118,14 +127,22 @@ export default function Heatmap({
   );
   const [tooltipBelow, setTooltipBelow] = useState(false);
 
-  const windowStart = addDays(today, -29);
+  // A full month, padded to whole Sunday–Saturday weeks so the weekday
+  // headers line up with the columns beneath them. Days from the neighbouring
+  // months are empty slots: they carry no status and never highlight.
+  const monthStart = startOfMonth(today);
+  const monthEnd = endOfMonth(today);
+  const gridStart = startOfWeek(monthStart);
+  const gridEnd = endOfWeek(monthEnd);
   const days = useMemo(() => {
     const result: string[] = [];
-    for (let i = 0; i <= 29; i++) {
-      result.push(addDays(windowStart, i));
+    let cursor = gridStart;
+    while (cursor <= gridEnd) {
+      result.push(cursor);
+      cursor = addDays(cursor, 1);
     }
     return result;
-  }, [windowStart]);
+  }, [gridStart, gridEnd]);
 
   const todayIndex = days.indexOf(today);
 
@@ -170,19 +187,19 @@ export default function Heatmap({
           next = Math.max(0, index - 1);
           break;
         case "ArrowRight":
-          next = Math.min(29, index + 1);
+          next = Math.min(days.length - 1, index + 1);
           break;
         case "ArrowUp":
           next = Math.max(0, index - 7);
           break;
         case "ArrowDown":
-          next = Math.min(29, index + 7);
+          next = Math.min(days.length - 1, index + 7);
           break;
         case "Home":
           next = 0;
           break;
         case "End":
-          next = 29;
+          next = days.length - 1;
           break;
         case "Escape":
           hideTooltip();
@@ -284,8 +301,8 @@ export default function Heatmap({
     <div
       ref={gridRef}
       role="group"
-      aria-label="30-day heatmap"
-      className="relative space-y-2"
+      aria-label={`${formatMonthYear(today)} heatmap`}
+      className="relative gap-2"
     >
       <div aria-hidden="true" className="w-full max-w-full grid grid-cols-7 gap-2">
         {[0, 1, 2, 3, 4, 5, 6].map((column) => (
@@ -308,13 +325,13 @@ export default function Heatmap({
         }}
       >
         {days.map((date, index) => {
-          const done = isDone(habit, date);
-          const status = heatmapCellStatus(
-            date,
-            done,
-            habit.createdAt,
-            today,
-          );
+          const inMonth = date >= monthStart && date <= monthEnd;
+          const done = inMonth && isDone(habit, date);
+          // Days outside the current month are empty padding slots: no status,
+          // no colour, no highlight. Real month days keep the full status map.
+          const status = inMonth
+            ? heatmapCellStatus(date, done, habit.createdAt, today)
+            : "before";
           return (
             <HeatmapCell
               key={date}

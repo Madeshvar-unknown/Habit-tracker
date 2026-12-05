@@ -420,7 +420,7 @@ describe("HabitTracker integration (V2-10)", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "New habit" }));
 
-      const dialog = screen.getByRole("dialog");
+      const dialog = await screen.findByRole("dialog");
       const nameInput = dialog.querySelector(
         'input[placeholder="Meditate"]',
       ) as HTMLInputElement;
@@ -504,7 +504,9 @@ describe("HabitTracker integration (V2-10)", () => {
 
       const cellGrid = grids[1];
       const cells = cellGrid?.querySelectorAll("button");
-      expect(cells?.length).toBe(30);
+      // A month grid padded to whole Sunday–Saturday weeks yields 28–35 cells
+      // depending on the month, so assert a floor rather than a fixed count.
+      expect(cells?.length).toBeGreaterThanOrEqual(28);
 
       // Before-created cells stay interactive (not disabled)
       const beforeCell = Array.from(cells ?? []).find((c) => c.disabled);

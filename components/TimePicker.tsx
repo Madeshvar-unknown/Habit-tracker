@@ -129,8 +129,8 @@ export function TimePicker({
             value="am"
             aria-label="AM"
             className={cn(
-              "h-7 min-w-12 border-zinc-200 bg-transparent px-2 text-xs text-zinc-600 hover:bg-transparent dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-transparent",
-              selection.meridiem === "AM" && "text-zinc-950 dark:text-zinc-950",
+              "h-11 min-w-12 border-border bg-transparent px-2 text-xs text-muted-foreground hover:bg-transparent sm:h-7 dark:border-border dark:text-muted-foreground",
+              selection.meridiem === "AM" && "text-foreground",
             )}
             style={
               selection.meridiem === "AM"
@@ -144,8 +144,8 @@ export function TimePicker({
             value="pm"
             aria-label="PM"
             className={cn(
-              "h-7 min-w-12 border-zinc-200 bg-transparent px-2 text-xs text-zinc-600 hover:bg-transparent dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-transparent",
-              selection.meridiem === "PM" && "text-zinc-950 dark:text-zinc-950",
+              "h-11 min-w-12 border-border bg-transparent px-2 text-xs text-muted-foreground hover:bg-transparent sm:h-7 dark:border-border dark:text-muted-foreground",
+              selection.meridiem === "PM" && "text-foreground",
             )}
             style={
               selection.meridiem === "PM"
@@ -159,7 +159,7 @@ export function TimePicker({
       </div>
       <p
         id={`${id}-hint`}
-        className="text-xs text-zinc-500 dark:text-zinc-400"
+        className="text-xs text-muted-foreground"
       >
         12-hour time, for example 7:30 AM.
       </p>
@@ -270,13 +270,13 @@ function TimeWheel({
 
   return (
     <div
-      className="relative h-[7.5rem] w-16 overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900"
+      className="relative h-[7.5rem] w-16 overflow-hidden rounded-lg border border-border bg-card dark:border-border dark:bg-card"
       onPointerDown={markUserInteraction}
       onWheel={markUserInteraction}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-1/2 z-20 -translate-y-1/2 rounded-md border border-zinc-300 bg-transparent shadow-[inset_0_0_0_1px_rgba(255,255,255,0.35)] dark:border-zinc-600"
+        className="pointer-events-none absolute inset-x-0 top-1/2 z-20 -translate-y-1/2 rounded-[3px] border border-border bg-transparent dark:border-border"
       />
       <ScrollArea
         viewportRef={viewportRef}
@@ -310,8 +310,8 @@ function TimeWheel({
                 className={cn(
                   "flex h-9 cursor-pointer snap-center items-center justify-center text-sm transition-colors",
                   isActive
-                    ? "font-semibold text-zinc-950"
-                    : "text-zinc-500 dark:text-zinc-400",
+                    ? "font-semibold text-foreground"
+                    : "text-muted-foreground",
                 )}
                 style={
                   isActive ? { backgroundColor: accentColor } : undefined

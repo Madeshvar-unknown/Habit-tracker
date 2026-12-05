@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import HabitNotesEditor from "@/components/HabitNotesEditor";
 import type { Habit } from "@/lib/types";
@@ -41,11 +42,29 @@ describe("HabitNotesEditor", () => {
     expect(editor.textContent).toBe("");
   });
 
-  it("has a bold button that is clickable", () => {
-    renderEditor("Hello world");
-    const boldButton = screen.getByRole("button", { name: /Bold/i });
-    expect(boldButton).toBeInTheDocument();
-    expect(() => fireEvent.click(boldButton)).not.toThrow();
+  it("bolds the selected text when the bold button is clicked", async () => {
+    const user = userEvent.setup();
+    const { getSaved } = renderEditor("Hello world");
+    const editor = screen.getByLabelText("Notes");
+    const text = editor.firstChild;
+    expect(text).toBeInstanceOf(Text);
+
+    editor.focus();
+    const range = document.createRange();
+    range.setStart(text!, 0);
+    range.setEnd(text!, 5);
+    const selection = window.getSelection();
+    expect(selection).not.toBeNull();
+    selection!.removeAllRanges();
+    selection!.addRange(range);
+
+    await user.click(screen.getByRole("button", { name: /Bold/i }));
+
+    expect(editor.querySelector("strong")).toHaveTextContent("Hello");
+    expect(editor).toHaveFocus();
+
+    fireEvent.blur(editor);
+    expect(getSaved()).toContain("<strong>Hello</strong>");
   });
 
   it("saves notes on blur", () => {

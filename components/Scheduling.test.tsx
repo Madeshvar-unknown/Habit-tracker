@@ -35,11 +35,9 @@ async function renderTracker() {
   return render(<HabitTracker />);
 }
 
-/** Opens the habit form from the header, or from the empty state when empty. */
+/** Opens the habit form from the header. */
 async function openForm() {
-  await userEvent.click(
-    screen.getByRole("button", { name: /Add your first habit|New habit/ }),
-  );
+  await userEvent.click(screen.getByRole("button", { name: "New habit" }));
   // The dialog animates in, so wait for its fields before touching them.
   await screen.findByLabelText("Name");
 }

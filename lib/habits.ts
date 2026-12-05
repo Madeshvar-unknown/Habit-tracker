@@ -257,14 +257,14 @@ export function heatmapCellStatusText(
 ): string {
   switch (status) {
     case "before":
-      return formatShortDate(date) + " — before habit existed";
+      return formatShortDate(date) + ": before habit existed";
     case "today-done":
-      return formatShortDate(date) + " — done today";
+      return formatShortDate(date) + ": done today";
     case "today-pending":
-      return formatShortDate(date) + " — not done yet today";
+      return formatShortDate(date) + ": not done yet today";
     case "done":
-      return formatShortDate(date) + " — done";
+      return formatShortDate(date) + ": done";
     case "missed":
-      return formatShortDate(date) + " — missed";
+      return formatShortDate(date) + ": missed";
   }
 }

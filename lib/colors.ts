@@ -22,6 +22,10 @@ type HabitSwatch = {
   border: string;
   /** Translucent wash used behind checked controls. */
   tint: string;
+  /** Lighter wash for hovered states. */
+  hoverTint: string;
+  /** Darker variant for pressed states and small accents on light grounds. */
+  dark: string;
 };
 
 /**
@@ -36,6 +40,8 @@ export const COLOR_CLASSES: Record<HabitColor, HabitSwatch> = {
     fill: "bg-habit-sky",
     border: "border-habit-sky",
     tint: "bg-habit-sky/15",
+    hoverTint: "bg-habit-sky-tint",
+    dark: "text-habit-sky-dark",
   },
   emerald: {
     label: "Emerald",
@@ -43,6 +49,8 @@ export const COLOR_CLASSES: Record<HabitColor, HabitSwatch> = {
     fill: "bg-habit-emerald",
     border: "border-habit-emerald",
     tint: "bg-habit-emerald/15",
+    hoverTint: "bg-habit-emerald-tint",
+    dark: "text-habit-emerald-dark",
   },
   amber: {
     label: "Amber",
@@ -50,6 +58,8 @@ export const COLOR_CLASSES: Record<HabitColor, HabitSwatch> = {
     fill: "bg-habit-amber",
     border: "border-habit-amber",
     tint: "bg-habit-amber/15",
+    hoverTint: "bg-habit-amber-tint",
+    dark: "text-habit-amber-dark",
   },
   rose: {
     label: "Rose",
@@ -57,6 +67,8 @@ export const COLOR_CLASSES: Record<HabitColor, HabitSwatch> = {
     fill: "bg-habit-rose",
     border: "border-habit-rose",
     tint: "bg-habit-rose/15",
+    hoverTint: "bg-habit-rose-tint",
+    dark: "text-habit-rose-dark",
   },
   violet: {
     label: "Violet",
@@ -64,6 +76,8 @@ export const COLOR_CLASSES: Record<HabitColor, HabitSwatch> = {
     fill: "bg-habit-violet",
     border: "border-habit-violet",
     tint: "bg-habit-violet/15",
+    hoverTint: "bg-habit-violet-tint",
+    dark: "text-habit-violet-dark",
   },
   teal: {
     label: "Teal",
@@ -71,6 +85,8 @@ export const COLOR_CLASSES: Record<HabitColor, HabitSwatch> = {
     fill: "bg-habit-teal",
     border: "border-habit-teal",
     tint: "bg-habit-teal/15",
+    hoverTint: "bg-habit-teal-tint",
+    dark: "text-habit-teal-dark",
   },
   orange: {
     label: "Orange",
@@ -78,6 +94,8 @@ export const COLOR_CLASSES: Record<HabitColor, HabitSwatch> = {
     fill: "bg-habit-orange",
     border: "border-habit-orange",
     tint: "bg-habit-orange/15",
+    hoverTint: "bg-habit-orange-tint",
+    dark: "text-habit-orange-dark",
   },
   fuchsia: {
     label: "Fuchsia",
@@ -85,5 +103,7 @@ export const COLOR_CLASSES: Record<HabitColor, HabitSwatch> = {
     fill: "bg-habit-fuchsia",
     border: "border-habit-fuchsia",
     tint: "bg-habit-fuchsia/15",
+    hoverTint: "bg-habit-fuchsia-tint",
+    dark: "text-habit-fuchsia-dark",
   },
 };

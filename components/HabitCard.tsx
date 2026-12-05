@@ -43,10 +43,19 @@ type Props = {
   onToggleToday: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
+  /** Stagger delay in seconds, so cards enter one after another. */
+  staggerDelay?: number;
 };
 
-export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelete }: Props) {
-  const { border, tint, fill, color } = COLOR_CLASSES[habit.color];
+export default function HabitCard({
+  habit,
+  today,
+  onToggleToday,
+  onEdit,
+  onDelete,
+  staggerDelay = 0,
+}: Props) {
+  const { border, tint, fill, color, hoverTint } = COLOR_CLASSES[habit.color];
   const doneToday = habit.completions.includes(today);
   const current = currentStreak(habit.completions, habit.createdAt, today);
   const longest = longestStreak(habit.completions, habit.createdAt);
@@ -92,12 +101,19 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
     "shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium",
     doneToday
       ? cn(border, tint, "text-foreground")
-      : "border-foreground/25 bg-transparent text-foreground hover:border-foreground hover:bg-foreground hover:text-background",
+      : cn(
+          "border-foreground/25 bg-transparent text-foreground",
+          hoverTint,
+          "hover:border-foreground hover:bg-foreground hover:text-background",
+        ),
   );
 
   // Cards arrive with a short rise, leave with a quick fade, and glide to
   // their new place when the list around them changes.
-  const enterTransition = useTempoTransition(spring.entrance);
+  const enterTransition = useTempoTransition({
+    ...spring.entrance,
+    delay: staggerDelay,
+  });
   const exitTransition = useTempoTransition({
     ...motionTransition.fade,
     ease: ease.out,
@@ -120,6 +136,7 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
           "absolute top-0 bottom-0 left-0 w-[3px]",
           fill,
           doneToday ? "opacity-100" : "opacity-45",
+          "group-hover:opacity-100 transition-opacity duration-200 motion-reduce:transition-none",
         )}
         aria-hidden="true"
       />
@@ -196,9 +213,10 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
                 .map((item, index) => (
                   <span key={item.key} className="inline-flex shrink-0 items-center gap-2">
                     {index > 0 && (
-                      <span aria-hidden="true" className="text-muted-foreground/50">
-                        ·
-                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="inline-block size-[3px] rounded-full bg-current"
+                      />
                     )}
                     {item}
                   </span>
@@ -264,7 +282,7 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
               onClick={onEdit}
               variant="ghost"
               size="sm"
-              className="link-draw h-7 rounded-none px-1.5 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase hover:bg-transparent hover:text-foreground"
+              className="link-draw rounded-none px-1.5 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase hover:bg-transparent hover:text-foreground"
               aria-roledescription="edit-button"
             >
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -278,7 +296,7 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
               onClick={onDelete}
               variant="ghost"
               size="sm"
-              className="link-draw h-7 rounded-none px-1.5 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase hover:bg-transparent hover:text-destructive"
+              className="link-draw rounded-none px-1.5 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase hover:bg-transparent hover:text-destructive"
               aria-roledescription="delete-button"
             >
               Delete
@@ -292,7 +310,7 @@ export default function HabitCard({ habit, today, onToggleToday, onEdit, onDelet
             aria-label={`View notes for ${habit.name}`}
             variant="ghost"
             size="sm"
-            className="link-draw ml-auto h-7 rounded-none px-1.5 font-mono text-[11px] tracking-[0.08em] text-foreground uppercase hover:bg-transparent hover:text-foreground"
+            className="link-draw ml-auto rounded-none px-1.5 font-mono text-[11px] tracking-[0.08em] text-foreground uppercase hover:bg-transparent hover:text-foreground"
           >
             <NotebookPen className="h-3.5 w-3.5" aria-hidden="true" />
             Notes
